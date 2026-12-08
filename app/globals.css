@@ -344,6 +344,14 @@ dialog.admin-shell:not(.admin-drawer)[open] {
   animation: admin-pop-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.site-dialog[open] {
+  animation: admin-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-dialog::backdrop {
+  animation: admin-fade-in 0.18s ease;
+}
+
 .admin-toast {
   animation: admin-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -371,6 +379,8 @@ dialog.admin-shell:not(.admin-drawer)[open] {
   .admin-drawer[open],
   .admin-drawer::backdrop,
   dialog.admin-shell[open],
+  .site-dialog[open],
+  .site-dialog::backdrop,
   .admin-toast {
     animation: none;
   }

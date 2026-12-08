@@ -4,8 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import VehicleGallery from "@/components/inventory/VehicleGallery";
 import TrustSignals from "@/components/inventory/TrustSignals";
-import InquiryModal from "@/components/inventory/InquiryModal";
-import ReportRequestModal from "@/components/inventory/ReportRequestModal";
+import VehicleRequestDialog from "@/components/inventory/VehicleRequestDialog";
 import CarCard from "@/components/inventory/CarCard";
 import JsonLd from "@/components/seo/JsonLd";
 import {
@@ -133,10 +132,12 @@ export default async function VehicleDetailPage({
           </div>
         )}
 
-        <div className="grid gap-10 lg:grid-cols-2">
+        {/* grid-cols-1 (not the implicit auto column) lets the gallery's
+            thumbnail strip scroll instead of widening the page on phones. */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <VehicleGallery vehicle={galleryVehicle} />
 
-          <div>
+          <div className="min-w-0">
             <p className="font-body text-surface-foreground/60">
               {formatMileage(vehicle.mileage)}
               {vehicle.color ? ` · ${vehicle.color}` : ""}
@@ -201,8 +202,8 @@ export default async function VehicleDetailPage({
 
             {!isSold && (
               <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <InquiryModal locale={locale} vehicle={inquiryVehicle} />
-                <ReportRequestModal locale={locale} vehicle={inquiryVehicle} />
+                <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} />
+                <VehicleRequestDialog kind="report" locale={locale} vehicle={inquiryVehicle} />
               </div>
             )}
           </div>
@@ -222,7 +223,7 @@ export default async function VehicleDetailPage({
             </h2>
             <div
               className="mt-8 grid gap-5"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}
+              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}
             >
               {similarVehicles.map((similar) => (
                 <CarCard key={similar.id} vehicle={similar} />
