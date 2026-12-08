@@ -46,6 +46,9 @@ const SECURITY_HEADERS = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The end-to-end runner builds into its own directory (pointed at the mock
+  // backend) so it never overwrites a normal build in .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   experimental: {
     // Next's client-side Router Cache otherwise keeps a dynamic page's
