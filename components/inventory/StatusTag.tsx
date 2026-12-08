@@ -13,10 +13,8 @@ export default function StatusTag({ vehicle }: { vehicle: Pick<Vehicle, "status"
 
   return (
     <span
-      className={`absolute left-3 top-3 px-3 py-1 font-condensed text-xs uppercase tracking-wider ${
-        tag.tone === "accent"
-          ? "bg-edgeline-red text-edgeline-white"
-          : "bg-edgeline-black/80 text-edgeline-white/90"
+      className={`absolute left-0 top-0 z-[1] bg-surface px-3.5 py-[7px] text-[11px] font-semibold uppercase leading-none tracking-[0.18em] ${
+        tag.tone === "accent" ? "text-edgeline-red" : "text-ink"
       }`}
     >
       {tag.label}

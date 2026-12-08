@@ -24,8 +24,10 @@ export default async function SourceACarPage() {
         title={t.pageHeaders.sourceACar.title}
         subtitle={t.pageHeaders.sourceACar.subtitle}
       />
-      <div className="mx-auto max-w-3xl px-4 py-16 md:px-8">
+      <div className="site-wrap site-section">
+        <div className="max-w-3xl">
         <SourceACarForm locale={locale} />
+        </div>
       </div>
     </div>
   );

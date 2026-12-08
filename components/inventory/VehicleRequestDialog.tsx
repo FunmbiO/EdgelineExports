@@ -21,9 +21,8 @@ const ENDPOINT: Record<Kind, string> = {
   report: "/api/report-requests",
 };
 
-const inputClass =
-  "mt-2 w-full border border-theme-border bg-card px-4 py-3 font-body text-base text-card-foreground placeholder:text-card-foreground/40 focus:border-edgeline-red focus:outline-none focus-visible:ring-2 focus-visible:ring-edgeline-red/30";
-const labelClass = "block font-condensed text-xs uppercase tracking-wider text-card-foreground/70";
+const inputClass = "field mt-1";
+const labelClass = "ui-label block";
 
 /**
  * "Inquire now" and "Request report" share this dialog. It is a native
@@ -37,10 +36,13 @@ export default function VehicleRequestDialog({
   kind,
   vehicle,
   locale,
+  triggerClassName = "",
 }: {
   kind: Kind;
   vehicle: RequestVehicle;
   locale: Locale;
+  /** Extra classes for the trigger button (width, visibility). */
+  triggerClassName?: string;
 }) {
   const t = getDictionary(locale);
   const id = useId();
@@ -135,10 +137,7 @@ export default function VehicleRequestDialog({
     }
   };
 
-  const triggerClass =
-    kind === "inquiry"
-      ? "inline-block bg-edgeline-red px-8 py-4 text-center font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edgeline-red"
-      : "inline-block border border-surface-foreground/30 px-8 py-4 text-center font-condensed text-sm uppercase tracking-wider text-surface-foreground transition-colors hover:border-edgeline-red hover:text-edgeline-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edgeline-red";
+  const triggerClass = `${kind === "inquiry" ? "btn btn-primary" : "btn"} ${triggerClassName}`;
 
   const titleId = `${id}-title`;
 
@@ -157,7 +156,7 @@ export default function VehicleRequestDialog({
           // itself can only be on the backdrop.
           if (e.target === e.currentTarget) close();
         }}
-        className="site-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden border border-theme-border bg-card p-0 text-card-foreground backdrop:bg-black/70"
+        className="site-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden border-t-2 border-edgeline-red bg-surface p-0 text-ink backdrop:bg-black/60"
       >
         <div
           ref={panelRef}
@@ -165,45 +164,30 @@ export default function VehicleRequestDialog({
           className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain focus:outline-none"
         >
           {reference ? (
-            <div className="px-6 py-10 text-center sm:px-8">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-edgeline-red">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  className="h-7 w-7 text-edgeline-red"
-                  aria-hidden="true"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h2 id={titleId} ref={successRef} tabIndex={-1} className="mt-4 font-display text-2xl focus:outline-none">
+            <div className="px-6 py-10 sm:px-8">
+              <h2 id={titleId} ref={successRef} tabIndex={-1} className="font-serif text-3xl font-light leading-tight focus:outline-none">
                 {copy.sent}
               </h2>
-              <p className="mt-2 font-body text-sm text-card-foreground/70">{t.modal.youllHearBack}</p>
-              <p className="mt-4 font-condensed text-xs uppercase tracking-wider text-card-foreground/60">
-                {t.modal.reference}: <span className="text-edgeline-red">{reference}</span>
+              <p className="mt-2 text-ink-soft">{t.modal.youllHearBack}</p>
+              <p className="mt-6 flex items-baseline justify-between gap-4 border-t border-ink pt-3">
+                <span className="ui-label">{t.modal.reference}</span>
+                <span className="font-serif text-lg tabular-nums text-ink">{reference}</span>
               </p>
-              <button
-                type="button"
-                onClick={close}
-                className="mt-6 min-h-[44px] border border-card-foreground/30 px-6 py-3 font-condensed text-sm uppercase tracking-wider transition-colors hover:border-edgeline-red hover:text-edgeline-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edgeline-red"
-              >
+              <button type="button" onClick={close} className="btn mt-8 w-full">
                 {t.modal.close}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-theme-border bg-card py-3 pl-6 pr-2 sm:pl-8">
-                <h2 id={titleId} className="pt-2 font-display text-2xl leading-tight">
+              <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface py-3 pl-6 pr-2 sm:pl-8">
+                <h2 id={titleId} className="pt-2 font-serif text-2xl font-light leading-tight">
                   {copy.title}
                 </h2>
                 <button
                   type="button"
                   onClick={close}
                   aria-label={t.modal.close}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center text-card-foreground/60 transition-colors hover:text-edgeline-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-edgeline-red"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5" aria-hidden="true">
                     <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
@@ -212,12 +196,12 @@ export default function VehicleRequestDialog({
               </div>
 
               <div className="px-6 pb-6 pt-4 sm:px-8 sm:pb-8">
-                <div className="border border-theme-border p-4">
-                  <p className="font-condensed text-xs uppercase tracking-wider text-card-foreground/60">{t.modal.vehicle}</p>
-                  <p className="mt-1 font-body">
+                <div className="border-b border-line pb-4">
+                  <p className="ui-label">{t.modal.vehicle}</p>
+                  <p className="mt-1 font-serif text-xl leading-snug">
                     {vehicle.year} {vehicle.make} {vehicle.model}
                   </p>
-                  <p className="mt-1 font-display text-lg text-edgeline-red">
+                  <p className="mt-1 font-serif text-lg tabular-nums text-edgeline-red">
                     {vehicle.price > 0 ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
                   </p>
                 </div>
@@ -233,7 +217,7 @@ export default function VehicleRequestDialog({
                   className="hidden"
                 />
 
-                <div className="mt-6">
+                <div className="mt-7">
                   <label htmlFor={`${id}-name`} className={labelClass}>
                     {t.modal.fullName}
                   </label>
@@ -247,7 +231,7 @@ export default function VehicleRequestDialog({
                   />
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-6">
                   <label htmlFor={`${id}-email`} className={labelClass}>
                     {t.modal.email}
                   </label>
@@ -263,9 +247,9 @@ export default function VehicleRequestDialog({
                   />
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-6">
                   <label htmlFor={`${id}-phone`} className={labelClass}>
-                    {t.modal.phone} <span className="text-card-foreground/50">{t.modal.optional}</span>
+                    {t.modal.phone} <span className="font-medium normal-case tracking-normal">{t.modal.optional}</span>
                   </label>
                   <input
                     id={`${id}-phone`}
@@ -278,9 +262,9 @@ export default function VehicleRequestDialog({
                 </div>
 
                 {kind === "inquiry" && (
-                  <div className="mt-4">
+                  <div className="mt-6">
                     <label htmlFor={`${id}-notes`} className={labelClass}>
-                      {t.modal.notes} <span className="text-card-foreground/50">{t.modal.optional}</span>
+                      {t.modal.notes} <span className="font-medium normal-case tracking-normal">{t.modal.optional}</span>
                     </label>
                     <textarea
                       id={`${id}-notes`}
@@ -302,7 +286,7 @@ export default function VehicleRequestDialog({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="mt-6 w-full bg-edgeline-red px-8 py-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edgeline-red disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn btn-primary mt-8 w-full"
                 >
                   {isSubmitting ? t.modal.sending : t.modal.confirmDetails}
                 </button>

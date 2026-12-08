@@ -17,7 +17,7 @@ export default function FormField({
     <div>
       <label
         htmlFor={registration.name}
-        className="block font-condensed text-xs uppercase tracking-wider text-card-foreground/70"
+        className="ui-label block"
       >
         {label}
       </label>
@@ -26,9 +26,9 @@ export default function FormField({
         type={type}
         placeholder={placeholder}
         {...registration}
-        className="mt-2 w-full border border-theme-border bg-card px-4 py-3 font-body text-card-foreground placeholder:text-card-foreground/30 focus:border-edgeline-red focus:outline-none"
+        className="field mt-1"
       />
-      {error && <p className="mt-1 text-xs text-edgeline-red">{error}</p>}
+      {error && <p className="mt-1.5 text-xs text-edgeline-red">{error}</p>}
     </div>
   );
 }

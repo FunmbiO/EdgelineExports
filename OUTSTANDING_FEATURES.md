@@ -33,6 +33,15 @@ axe-core.
 - [ ] The empty-filter state (no cars match) was checked by hand only; the
   cached inventory makes it hard to produce from the test mock.
 
+- [ ] **Google visibility (owner steps, can't be done from code):** verify the
+  site in Google Search Console and submit `/sitemap.xml`, create a Google
+  Business Profile, and set Instagram/other profile links so `sameAs` is
+  populated. See the walkthrough given with the "Edge Line Exports" SEO pass.
+- [ ] `edgelineexports.com` (no www) serves the site directly instead of
+  redirecting to `www.edgelineexports.com`, and `edgelineexports.ca`
+  redirects with a temporary 307. Both should be permanent (308) redirects
+  to the www address; Vercel domain settings, not code.
+
 ## SEO, Intro, AI Listing Assistant & Instagram Studio (Dec 2026)
 
 Implemented and verified locally (build, lint, typecheck, 50 unit tests,

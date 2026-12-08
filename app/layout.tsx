@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Abril_Fatface,
-  Yeseva_One,
-  Barlow_Condensed,
+  Hanken_Grotesk,
+  Newsreader,
   Plus_Jakarta_Sans,
   Rock_Salt,
 } from "next/font/google";
@@ -14,32 +13,27 @@ import { getTheme } from "@/lib/theme/server";
 import { getLocale } from "@/lib/i18n/server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
-// Primary display face — bold editorial headlines across the site.
-const abrilFatface = Abril_Fatface({
+// Public site serif: headings, vehicle names, prices and figures. Only the
+// two weights in use (light 300 for headlines, 400 for prices and names).
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-abril-fatface",
+  weight: ["300", "400"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
 });
 
-// Secondary heading face — page titles and section headers.
-const yesevaOne = Yeseva_One({
+// Public site sans: navigation, labels, buttons and body copy.
+const hankenGrotesk = Hanken_Grotesk({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-yeseva-one",
+  variable: "--font-hanken-grotesk",
 });
 
-// Variable font: one file covers every weight instead of five.
+// Admin dashboard face. Public pages never use it, so it isn't preloaded
+// there; the admin swaps it in from a metric-matched fallback.
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta-sans",
-});
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin"],
-  // Only 400 is used on the site; the post generator loads its own
-  // heavier weights (components/admin/social/post-fonts.ts).
-  weight: "400",
-  variable: "--font-barlow-condensed",
+  preload: false,
 });
 
 // Decorative brush accent — footer tagline only, so it isn't preloaded.
@@ -90,10 +84,14 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
-  colorScheme: "light dark",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getTheme();
+  return {
+    // Matches the page ground so the browser bar blends into the header.
+    themeColor: theme === "dark" ? "#0f0f0f" : "#ffffff",
+    colorScheme: "light dark",
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -110,7 +108,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: BRAND_INTRO_BOOT_SCRIPT }} />
       </head>
       <body
-        className={`${abrilFatface.variable} ${yesevaOne.variable} ${plusJakartaSans.variable} ${barlowCondensed.variable} ${rockSalt.variable} font-body antialiased bg-surface text-surface-foreground`}
+        className={`${newsreader.variable} ${hankenGrotesk.variable} ${plusJakartaSans.variable} ${rockSalt.variable} font-sans antialiased bg-surface text-surface-foreground`}
       >
         <NavigationProgress />
         {children}

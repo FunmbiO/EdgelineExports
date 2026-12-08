@@ -23,10 +23,10 @@ export default function ThemeToggle({ theme }: { theme: Theme }) {
       onClick={toggle}
       disabled={pending}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex h-8 w-8 items-center justify-center rounded-full text-surface-foreground/60 transition-colors hover:text-edgeline-red disabled:opacity-50"
+      className="-mx-2.5 flex h-11 w-11 items-center justify-center text-ink-muted transition-colors hover:text-ink disabled:opacity-50"
     >
       {theme === "dark" ? (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-[18px] w-[18px]">
           <circle cx="12" cy="12" r="4.5" />
           <path
             strokeLinecap="round"
@@ -34,8 +34,8 @@ export default function ThemeToggle({ theme }: { theme: Theme }) {
           />
         </svg>
       ) : (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-          <path d="M20.4 14.7A8.3 8.3 0 0 1 9.3 3.6a.75.75 0 0 0-.9-1A9.8 9.8 0 1 0 21.4 15.6a.75.75 0 0 0-1-.9Z" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-[18px] w-[18px]">
+          <path strokeLinejoin="round" d="M20.4 14.7A8.3 8.3 0 0 1 9.3 3.6 9.3 9.3 0 1 0 20.4 14.7Z" />
         </svg>
       )}
     </button>

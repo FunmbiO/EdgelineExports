@@ -26,8 +26,8 @@ export default async function SellYourCarPage() {
         subtitle={t.pageHeaders.sellYourCar.subtitle}
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-16 md:px-8">
-        <div className="grid gap-6 md:grid-cols-2">
+      <div className="site-wrap site-section">
+        <div className="grid gap-12 md:grid-cols-2 md:gap-14">
           <ComparisonCard
             title={t.comparisonCard.outrightTitle}
             description={t.comparisonCard.outrightDescription}
@@ -40,7 +40,7 @@ export default async function SellYourCarPage() {
           />
         </div>
 
-        <div className="mx-auto mt-16 max-w-3xl">
+        <div className="mt-20 max-w-3xl sm:mt-28">
           <SellYourCarForm locale={locale} />
         </div>
       </div>

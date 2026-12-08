@@ -33,7 +33,7 @@ export default function AccentTagline({ className, children }: { className?: str
   }, []);
 
   return (
-    <p ref={ref} className={`${near ? "font-accent" : "font-body italic"} ${className ?? ""}`}>
+    <p ref={ref} className={`${near ? "font-accent" : "font-serif italic"} ${className ?? ""}`}>
       {children}
     </p>
   );

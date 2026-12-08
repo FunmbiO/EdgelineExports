@@ -56,7 +56,7 @@ export default function SellYourCarForm({ locale }: { locale: Locale }) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-6 border border-theme-border bg-card p-8 md:p-12"
+      className="space-y-8"
     >
       <input
         type="text"
@@ -67,7 +67,7 @@ export default function SellYourCarForm({ locale }: { locale: Locale }) {
         className="hidden"
       />
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
         <FormField label={t.forms.fullName} registration={register("name")} error={errors.name?.message} />
         <FormField
           label={t.forms.email}
@@ -113,7 +113,7 @@ export default function SellYourCarForm({ locale }: { locale: Locale }) {
       <button
         type="submit"
         disabled={!isValid || isSubmitting}
-        className="w-full bg-edgeline-red px-8 py-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+        className="btn btn-primary w-full sm:w-auto sm:min-w-[240px]"
       >
         {isSubmitting ? t.forms.submitting : t.forms.submitDetails}
       </button>

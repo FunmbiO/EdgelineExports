@@ -56,7 +56,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-10 border border-theme-border bg-card p-8 md:p-12"
+      className="space-y-14"
     >
       <input
         type="text"
@@ -68,10 +68,10 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
       />
 
       <div>
-        <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
+        <h2 className="border-t border-ink pt-4 text-xs font-semibold uppercase tracking-[0.18em] text-ink">
           {t.forms.yourDetails}
         </h2>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
           <FormField label={t.forms.fullName} registration={register("name")} error={errors.name?.message} />
           <FormField
             label={t.forms.email}
@@ -85,10 +85,10 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
       </div>
 
       <div>
-        <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
+        <h2 className="border-t border-ink pt-4 text-xs font-semibold uppercase tracking-[0.18em] text-ink">
           {t.forms.vehicleDetails}
         </h2>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
           <FormField label={t.forms.make} registration={register("make")} error={errors.make?.message} />
           <FormField label={t.forms.model} registration={register("model")} error={errors.model?.message} />
           <FormField
@@ -111,7 +111,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
             error={errors.mileage?.message}
           />
         </div>
-        <div className="mt-6">
+        <div className="mt-8">
           <FormTextarea
             label={t.forms.mustHaveOptions}
             placeholder={t.forms.mustHaveOptionsPlaceholder}
@@ -119,7 +119,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
             error={errors.options?.message}
           />
         </div>
-        <div className="mt-6">
+        <div className="mt-8">
           <FormTextarea label={t.forms.additionalNotes} registration={register("notes")} error={errors.notes?.message} />
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
       <button
         type="submit"
         disabled={!isValid || isSubmitting}
-        className="w-full bg-edgeline-red px-8 py-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+        className="btn btn-primary w-full sm:w-auto sm:min-w-[240px]"
       >
         {isSubmitting ? t.forms.submitting : t.forms.submitRequest}
       </button>

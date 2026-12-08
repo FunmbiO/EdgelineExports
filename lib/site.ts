@@ -19,6 +19,9 @@ export const SITE_HOST = new URL(SITE_URL).host;
 export const SITE_DISPLAY_DOMAIN = SITE_HOST.replace(/^www\./, "");
 
 export const SITE_NAME = "Edgeline Exports";
+// How people actually type the name; declared so search engines treat the
+// spaced spelling as the same business.
+export const SITE_ALTERNATE_NAMES = ["Edge Line Exports", "EdgelineExports"];
 export const SITE_TAGLINE = "Driven by Value";
 export const SITE_DESCRIPTION =
   "Edgeline Exports is an online-only dealership that buys, sells, and sources performance, luxury, and exotic vehicles across Canada and the United States, with cross-border delivery to your door.";

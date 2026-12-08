@@ -1,5 +1,6 @@
 import {
   CONTACT,
+  SITE_ALTERNATE_NAMES,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
@@ -35,6 +36,7 @@ export function organizationJsonLd(): JsonLd {
     "@type": "Organization",
     "@id": ORGANIZATION_ID,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     logo: {
@@ -68,6 +70,7 @@ export function websiteJsonLd(): JsonLd {
     "@id": WEBSITE_ID,
     url: SITE_URL,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     description: SITE_DESCRIPTION,
     inLanguage: "en",
     publisher: { "@id": ORGANIZATION_ID },

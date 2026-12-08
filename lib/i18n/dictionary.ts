@@ -14,6 +14,8 @@ const dictionary = {
       contact: "Contact",
       admin: "Admin",
       findMyCar: "Find My Car",
+      menu: "Menu",
+      closeMenu: "Close",
     },
     footer: {
       tagline: "Driven by Value.",
@@ -57,6 +59,20 @@ const dictionary = {
     testimonials: {
       eyebrow: "Testimonials",
       title: "What Clients Say",
+    },
+    home: {
+      featured: "Featured",
+      discover: "Discover",
+      browse: "Browse",
+      searchInventory: "Search Inventory",
+      standardTitle: "Every car inspected. Every history verified.",
+      collectionLabel: "Current Inventory",
+      collectionTitle: "Selected Vehicles",
+      showing: "Showing {shown} of {total}",
+      viewAll: "View all {total} vehicles",
+      previous: "Previous",
+      next: "Next",
+      reviewOf: "Review {index} of {total}",
     },
     cta: {
       title: "Can't Find What You're Looking For?",
@@ -121,6 +137,7 @@ const dictionary = {
       similarEyebrow: "Keep Browsing",
       similarTitle: "Similar Vehicles",
       similarTitleSold: "Available Alternatives",
+      reserved: "Reserved",
     },
     trustSignals: {
       inspectionTitle: "Inspection Report",
@@ -249,6 +266,8 @@ const dictionary = {
       contact: "Contact",
       admin: "Admin",
       findMyCar: "Trouver ma Voiture",
+      menu: "Menu",
+      closeMenu: "Fermer",
     },
     footer: {
       tagline: "Guidé par la Valeur.",
@@ -292,6 +311,20 @@ const dictionary = {
     testimonials: {
       eyebrow: "Témoignages",
       title: "Ce que Disent nos Clients",
+    },
+    home: {
+      featured: "En vedette",
+      discover: "Découvrir",
+      browse: "Parcourir",
+      searchInventory: "Rechercher",
+      standardTitle: "Chaque voiture inspectée. Chaque historique vérifié.",
+      collectionLabel: "Inventaire actuel",
+      collectionTitle: "Véhicules sélectionnés",
+      showing: "{shown} sur {total}",
+      viewAll: "Voir les {total} véhicules",
+      previous: "Précédent",
+      next: "Suivant",
+      reviewOf: "Avis {index} sur {total}",
     },
     cta: {
       title: "Vous ne Trouvez pas ce que Vous Cherchez?",
@@ -356,6 +389,7 @@ const dictionary = {
       similarEyebrow: "Continuer la visite",
       similarTitle: "Véhicules similaires",
       similarTitleSold: "Alternatives disponibles",
+      reserved: "Réservé",
     },
     trustSignals: {
       inspectionTitle: "Rapport d'Inspection",
