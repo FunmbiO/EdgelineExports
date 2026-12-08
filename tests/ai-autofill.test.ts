@@ -1,0 +1,161 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  autofillModelOutputSchema,
+  buildAutofillResult,
+  cacheKeyForVehicleName,
+  isPlausibleModelYear,
+  normalizeSpecValue,
+  parseLeadingYear,
+  sanitizeDescription,
+  vehicleNameSchema,
+  type AutofillModelOutput,
+} from "@/lib/ai/vehicle-autofill-schema";
+import { applyProposals, buildProposals, type AutofillableValues } from "@/lib/ai/apply-autofill";
+
+const NOW = new Date("2026-12-08T00:00:00Z");
+
+function modelOutput(overrides: Partial<AutofillModelOutput> = {}): AutofillModelOutput {
+  const empty = {
+    engine: null,
+    horsepower: null,
+    torque: null,
+    transmission: null,
+    drivetrain: null,
+    zeroToSixty: null,
+    topSpeed: null,
+    fuelType: null,
+    bodyStyle: null,
+    doors: null,
+    seats: null,
+  };
+  return {
+    status: "identified",
+    message: null,
+    identification: { year: 2023, make: "Porsche", model: "911", trim: "GT3 RS", generation: "992" },
+    alternatives: [],
+    fields: {
+      ...empty,
+      horsepower: { value: "518 hp", confidence: "high", sourceUrls: ["https://newsroom.porsche.com/gt3rs"] },
+      torque: { value: "342", confidence: "high", sourceUrls: ["https://made-up.example.com/fake"] },
+      drivetrain: { value: "Rear-wheel drive", confidence: "high", sourceUrls: [] },
+    },
+    description: "The 911 GT3 RS is a focused, naturally aspirated track car. ".repeat(12),
+    standardFeatures: ["Carbon-fibre roof"],
+    warnings: [],
+    conflicts: [],
+    ...overrides,
+  };
+}
+
+const SOURCES = [{ url: "https://newsroom.porsche.com/gt3rs", title: "Porsche Newsroom" }];
+
+test("vehicle name validation trims, collapses whitespace and rejects junk", () => {
+  assert.equal(vehicleNameSchema.parse("  2018  Lamborghini   Huracán Performante "), "2018 Lamborghini Huracán Performante");
+  assert.equal(vehicleNameSchema.safeParse("ab").success, false);
+  assert.equal(vehicleNameSchema.safeParse("<script>alert(1)</script>").success, false);
+  assert.equal(vehicleNameSchema.safeParse("x".repeat(120)).success, false);
+});
+
+test("leading year parsing and plausibility", () => {
+  assert.equal(parseLeadingYear("2023 Porsche 911"), 2023);
+  assert.equal(parseLeadingYear("Porsche 911 2023"), null);
+  assert.equal(isPlausibleModelYear(2028, NOW), true);
+  assert.equal(isPlausibleModelYear(2029, NOW), false);
+  assert.equal(isPlausibleModelYear(1850, NOW), false);
+});
+
+test("cache keys ignore case, accents and punctuation", () => {
+  assert.equal(cacheKeyForVehicleName("2018 Lamborghini Huracán"), cacheKeyForVehicleName("2018  lamborghini huracan!"));
+});
+
+test("spec values are normalised to the site's unit conventions", () => {
+  assert.equal(normalizeSpecValue("horsepower", "518"), "518 hp");
+  assert.equal(normalizeSpecValue("horsepower", "380 kW (518 bhp)"), "518 hp");
+  assert.equal(normalizeSpecValue("torque", "342 lb-ft"), "342 lb-ft");
+  assert.equal(normalizeSpecValue("topSpeed", "184"), "184 mph");
+  assert.equal(normalizeSpecValue("zeroToSixty", "3.0 seconds"), "3.0s");
+  assert.equal(normalizeSpecValue("drivetrain", "All-wheel drive"), "AWD");
+  assert.equal(normalizeSpecValue("doors", "2-door"), "2");
+  assert.equal(normalizeSpecValue("engine", "N/A"), null);
+});
+
+test("model output schema rejects malformed data", () => {
+  assert.equal(autofillModelOutputSchema.safeParse({ status: "identified" }).success, false);
+  assert.equal(autofillModelOutputSchema.safeParse(modelOutput()).success, true);
+});
+
+test("only sources returned by live search survive; others are dropped", () => {
+  const result = buildAutofillResult(modelOutput(), { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  const hp = result.specs.find((s) => s.key === "horsepower")!;
+  const torque = result.specs.find((s) => s.key === "torque")!;
+  assert.equal(hp.verified, true);
+  assert.deepEqual(hp.sources.map((s) => s.url), ["https://newsroom.porsche.com/gt3rs"]);
+  assert.equal(torque.verified, false, "fabricated URL must not verify a field");
+  assert.equal(torque.sources.length, 0);
+  assert.equal(torque.value, "342 lb-ft");
+  assert.deepEqual(result.sources.map((s) => s.url), ["https://newsroom.porsche.com/gt3rs"]);
+});
+
+test("without research every field is unverified and a warning is shown", () => {
+  const result = buildAutofillResult(modelOutput(), { verifiedSources: SOURCES, researched: false, model: "m", now: NOW });
+  assert.ok(result.specs.every((s) => !s.verified));
+  assert.match(result.warnings[0], /unverified/i);
+});
+
+test("an impossible identified year is downgraded to invalid with no specs", () => {
+  const output = modelOutput({ identification: { year: 2031, make: "Porsche", model: "911", trim: null, generation: null } });
+  const result = buildAutofillResult(output, { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  assert.equal(result.status, "invalid");
+  assert.equal(result.identification, null);
+  assert.equal(result.specs.length, 0);
+});
+
+test("invalid/ambiguous results carry alternatives but never specs or description", () => {
+  const output = modelOutput({
+    status: "invalid",
+    message: "The Huracán was introduced for the 2015 model year.",
+    identification: null,
+    alternatives: [{ label: "First model year", vehicleName: "2015 Lamborghini Huracán LP 610-4", reason: "Launch year" }],
+  });
+  const result = buildAutofillResult(output, { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  assert.equal(result.status, "invalid");
+  assert.equal(result.specs.length, 0);
+  assert.equal(result.description, null);
+  assert.equal(result.alternatives[0].vehicleName, "2015 Lamborghini Huracán LP 610-4");
+});
+
+test("descriptions are stripped of markup", () => {
+  assert.equal(sanitizeDescription("<b>Fast</b> car<script>x</script>"), "Fast carx");
+});
+
+function emptyForm(): AutofillableValues {
+  return { year: "", make: "", model: "", trim: "", description: "", specs: {} };
+}
+
+test("autofill fills empty fields and never overwrites manual entries", () => {
+  const result = buildAutofillResult(modelOutput(), { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  const values = { ...emptyForm(), make: "Porsche", specs: { horsepower: "502 hp" } };
+  const proposals = buildProposals(values, result, new Set(), { replaceAiFields: true });
+
+  assert.equal(proposals.find((p) => p.target === "make"), undefined, "identical value is skipped");
+  assert.equal(proposals.find((p) => p.target === "spec:horsepower")?.kind, "review");
+  assert.equal(proposals.find((p) => p.target === "model")?.kind, "fill");
+
+  const autoApplied = applyProposals(values, proposals.filter((p) => p.kind !== "review"));
+  assert.equal(autoApplied.specs.horsepower, "502 hp", "manual value kept");
+  assert.equal(autoApplied.model, "911");
+  assert.equal(autoApplied.trim, "GT3 RS");
+});
+
+test("regeneration refreshes untouched AI-filled fields only when enabled", () => {
+  const result = buildAutofillResult(modelOutput(), { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  const values = { ...emptyForm(), specs: { horsepower: "500 hp" } };
+  const aiFilled = new Set(["spec:horsepower"] as const);
+
+  const refresh = buildProposals(values, result, aiFilled, { replaceAiFields: true });
+  assert.equal(refresh.find((p) => p.target === "spec:horsepower")?.kind, "replace-ai");
+
+  const keep = buildProposals(values, result, aiFilled, { replaceAiFields: false });
+  assert.equal(keep.find((p) => p.target === "spec:horsepower"), undefined);
+});
