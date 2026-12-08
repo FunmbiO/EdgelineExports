@@ -16,6 +16,25 @@ const alternateHost = site.hostname.startsWith("www.")
   ? site.hostname.slice(4)
   : `www.${site.hostname}`;
 
+// Allow optimised images from the configured Supabase project even when it
+// isn't on *.supabase.co (custom domain, self-hosted, or a local stack).
+function supabaseImagePattern() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    if (url.hostname.endsWith(".supabase.co")) return [];
+    return [
+      {
+        protocol: url.protocol.replace(":", ""),
+        hostname: url.hostname,
+        ...(url.port ? { port: url.port } : {}),
+        pathname: "/storage/v1/object/public/**",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const SECURITY_HEADERS = [
@@ -50,6 +69,7 @@ const nextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      ...supabaseImagePattern(),
     ],
   },
   async redirects() {

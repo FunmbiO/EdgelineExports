@@ -38,3 +38,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated e2e fixtures and reports
+tests/e2e/.fixtures/
+test-results/
+playwright-report/
