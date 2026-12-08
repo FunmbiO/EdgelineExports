@@ -13,26 +13,25 @@ export default async function ServicesSection() {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-24 md:px-8">
-      <p className="text-center font-condensed text-sm uppercase tracking-[0.3em] text-edgeline-red">
-        {t.services.eyebrow}
-      </p>
-      <h2 className="mt-3 text-center font-display text-4xl text-surface-foreground">{t.services.title}</h2>
+    <section aria-labelledby="services-heading" className="site-wrap site-section">
+      <div className="mb-8 sm:mb-12">
+        <p className="ui-label mb-2.5">{t.services.eyebrow}</p>
+        <h2 id="services-heading" className="site-h2">
+          {t.services.title}
+        </h2>
+      </div>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-3">
+      <div className="grid gap-10 md:grid-cols-3 md:gap-12">
         {SERVICES.map((service) => (
-          <Link
-            key={service.title}
-            href={service.href}
-            className="group relative overflow-hidden border border-theme-border p-8"
-          >
-            <h3 className="font-display text-2xl text-surface-foreground">{service.title}</h3>
-            <p className="mt-3 font-body text-surface-foreground/60">{service.description}</p>
-            <span className="mt-6 inline-block font-condensed text-xs uppercase tracking-wider text-edgeline-red">
+          <div key={service.title} className="border-t border-ink pt-5">
+            <h3 className="font-serif text-[clamp(1.6rem,2.6vw,2.2rem)] font-light leading-[1.1] text-ink">
+              {service.title}
+            </h3>
+            <p className="mt-3 max-w-[34ch] text-ink-soft md:min-h-[3.2em]">{service.description}</p>
+            <Link href={service.href} className="tlink mt-3.5" aria-label={`${t.services.learnMore}: ${service.title}`}>
               {t.services.learnMore} →
-            </span>
-            <span className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-edgeline-red transition-transform duration-300 group-hover:scale-x-100" />
-          </Link>
+            </Link>
+          </div>
         ))}
       </div>
     </section>

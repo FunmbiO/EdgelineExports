@@ -1,4 +1,5 @@
 import type { Testimonial } from "@/types/testimonial";
+import QuoteCarousel from "@/components/home/QuoteCarousel";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 
@@ -9,29 +10,21 @@ export default async function TestimonialsSection({ testimonials }: { testimonia
   const t = getDictionary(locale);
 
   return (
-    <section className="bg-muted px-4 py-24 md:px-8">
-      <div className="mx-auto max-w-7xl">
-        <p className="text-center font-condensed text-sm uppercase tracking-[0.3em] text-edgeline-red">
-          {t.testimonials.eyebrow}
-        </p>
-        <h2 className="mt-3 text-center font-display text-4xl text-muted-foreground">
+    <section aria-labelledby="testimonials-heading" className="bg-paper">
+      <div className="site-wrap site-section">
+        <p className="ui-label mb-2.5">{t.testimonials.eyebrow}</p>
+        <h2 id="testimonials-heading" className="site-h2">
           {t.testimonials.title}
         </h2>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {testimonials.map((testimonial) => (
-            <div key={testimonial.id} className="bg-card p-8">
-              <span className="font-display text-5xl leading-none text-edgeline-red">&ldquo;</span>
-              <p className="mt-2 font-body text-card-foreground/70">{testimonial.quote}</p>
-              <p className="mt-6 font-condensed text-sm uppercase tracking-wider text-card-foreground">
-                {testimonial.name}
-                {testimonial.location && (
-                  <span className="text-card-foreground/40"> — {testimonial.location}</span>
-                )}
-              </p>
-            </div>
-          ))}
-        </div>
+        <QuoteCarousel
+          testimonials={testimonials.map(({ id, quote, name, location }) => ({ id, quote, name, location }))}
+          labels={{
+            region: t.testimonials.title,
+            previous: t.home.previous,
+            next: t.home.next,
+            reviewOf: t.home.reviewOf,
+          }}
+        />
       </div>
     </section>
   );

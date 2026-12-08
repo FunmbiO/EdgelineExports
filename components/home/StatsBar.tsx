@@ -1,14 +1,13 @@
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 
-// 2×2 on phones, one row from md. Borders are per cell so the grid lines
-// stay correct in both layouts (divide-x would draw a stray line at the
-// start of the second row on phones).
-const CELL_BORDERS = [
-  "border-b border-r md:border-b-0",
-  "border-b md:border-b-0 md:border-r",
-  "border-r",
-  "",
+// 2×2 on phones, one row from md. Rules are per cell so the grid lines stay
+// correct in both layouts.
+const CELL = [
+  "border-b md:border-b-0",
+  "border-b border-l pl-5 sm:pl-7 md:border-b-0",
+  "md:border-l md:pl-7",
+  "border-l pl-5 sm:pl-7",
 ];
 
 export default async function StatsBar() {
@@ -23,19 +22,21 @@ export default async function StatsBar() {
   ];
 
   return (
-    <section className="border-b border-theme-border bg-surface">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 px-4 md:grid-cols-4 md:px-8">
-        {STATS.map((stat, index) => (
-          <div key={stat.label} className={`px-2 py-10 text-center border-theme-border ${CELL_BORDERS[index]}`}>
-            <p className="font-display text-4xl text-surface-foreground md:text-5xl">
-              <span className="text-edgeline-red">{stat.value.slice(0, 1)}</span>
-              {stat.value.slice(1)}
-            </p>
-            <p className="mt-2 font-condensed text-xs uppercase tracking-wider text-surface-foreground/60">
-              {stat.label}
-            </p>
-          </div>
-        ))}
+    <section className="bg-surface">
+      <div className="site-wrap">
+        <div className="grid grid-cols-2 border-b border-line md:grid-cols-4">
+          {STATS.map((stat, index) => (
+            <div
+              key={stat.label}
+              className={`border-line py-8 sm:py-12 lg:py-14 ${CELL[index]}`}
+            >
+              <p className="font-serif text-[clamp(2.2rem,5vw,4rem)] font-light leading-none tabular-nums text-ink">
+                {stat.value}
+              </p>
+              <p className="ui-label mt-3">{stat.label}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
