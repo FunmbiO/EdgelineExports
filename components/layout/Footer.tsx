@@ -3,6 +3,7 @@ import Logo from "@/components/layout/Logo";
 import { getTheme } from "@/lib/theme/server";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { CONTACT, SITE_NAME, SOCIAL } from "@/lib/site";
 
 export default async function Footer() {
   const theme = await getTheme();
@@ -36,9 +37,9 @@ export default async function Footer() {
         </div>
 
         <div>
-          <h3 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
+          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
             {t.footer.navigate}
-          </h3>
+          </h2>
           <ul className="mt-4 space-y-2">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
@@ -51,9 +52,9 @@ export default async function Footer() {
         </div>
 
         <div>
-          <h3 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
+          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
             {t.footer.services}
-          </h3>
+          </h2>
           <ul className="mt-4 space-y-2">
             {SERVICE_LINKS.map((link) => (
               <li key={link.href}>
@@ -66,14 +67,35 @@ export default async function Footer() {
         </div>
 
         <div>
-          <h3 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
+          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
             {t.footer.contact}
-          </h3>
+          </h2>
           <ul className="mt-4 space-y-2 text-sm">
-            <li>edgelineexports@gmail.com</li>
-            <li>(506) 232-4862</li>
-            <li>(506) 227-2923</li>
+            <li>
+              <a href={`mailto:${CONTACT.email}`} className="hover:text-edgeline-red">
+                {CONTACT.email}
+              </a>
+            </li>
+            {CONTACT.phones.map((phone, i) => (
+              <li key={phone}>
+                <a href={`tel:${CONTACT.phonesE164[i]}`} className="hover:text-edgeline-red">
+                  {phone}
+                </a>
+              </li>
+            ))}
             <li>{t.footer.nationwideDelivery}</li>
+            {SOCIAL.instagram && (
+              <li>
+                <a
+                  href={SOCIAL.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  className="hover:text-edgeline-red"
+                >
+                  Instagram
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>
@@ -81,7 +103,7 @@ export default async function Footer() {
       <div className="border-t border-theme-border px-4 py-6 md:px-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-xs md:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} Edgeline Exports. {t.footer.rightsReserved}
+            &copy; {new Date().getFullYear()} {SITE_NAME}. {t.footer.rightsReserved}
           </p>
           <div className="flex gap-4">
             {LEGAL_LINKS.map((link) => (

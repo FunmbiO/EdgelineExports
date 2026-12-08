@@ -68,9 +68,9 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
       />
 
       <div>
-        <h3 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
+        <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
           {t.forms.yourDetails}
-        </h3>
+        </h2>
         <div className="mt-4 grid gap-6 sm:grid-cols-2">
           <FormField label={t.forms.fullName} registration={register("name")} error={errors.name?.message} />
           <FormField
@@ -85,9 +85,9 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
       </div>
 
       <div>
-        <h3 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
+        <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
           {t.forms.vehicleDetails}
-        </h3>
+        </h2>
         <div className="mt-4 grid gap-6 sm:grid-cols-2">
           <FormField label={t.forms.make} registration={register("make")} error={errors.make?.message} />
           <FormField label={t.forms.model} registration={register("model")} error={errors.model?.message} />

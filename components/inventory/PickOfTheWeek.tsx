@@ -4,6 +4,7 @@ import VehicleMedia from "@/components/inventory/VehicleMedia";
 import { formatPrice, formatMileage } from "@/lib/format";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
 
 export default async function PickOfTheWeek({ vehicle }: { vehicle: Vehicle }) {
   const locale = await getLocale();
@@ -18,7 +19,7 @@ export default async function PickOfTheWeek({ vehicle }: { vehicle: Vehicle }) {
           {t.inventory.pickOfWeek}
         </p>
         <h2 className="mt-3 font-display text-4xl text-card-foreground">
-          {vehicle.year} {vehicle.make} {vehicle.model}
+          {getVehicleTitle(vehicle)}
         </h2>
         <p className="mt-3 font-body text-card-foreground/60">
           {formatMileage(vehicle.mileage)}
@@ -29,7 +30,9 @@ export default async function PickOfTheWeek({ vehicle }: { vehicle: Vehicle }) {
         )}
 
         <div className="mt-6 flex items-center gap-6">
-          <p className="font-display text-2xl text-edgeline-red">{formatPrice(vehicle.price)}</p>
+          <p className="font-display text-2xl text-edgeline-red">
+            {hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
+          </p>
           <Link
             href={`/inventory/${vehicle.slug}`}
             className="border border-card-foreground/30 px-6 py-3 font-condensed text-sm uppercase tracking-wider text-card-foreground transition-colors hover:border-edgeline-red hover:text-edgeline-red"

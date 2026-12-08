@@ -4,11 +4,14 @@ import ComparisonCard from "@/components/sell/ComparisonCard";
 import SellYourCarForm from "@/components/forms/SellYourCarForm";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Sell Your Car",
-  description: "Outright purchase or consignment — sell your car to Edgeline Exports.",
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "Sell Your Car – Outright Purchase or Consignment",
+  description:
+    "Sell your luxury or performance car to Edgeline Exports. Get a firm cash offer within 24 hours, or consign it with us and we market it to buyers across Canada and the US.",
+  path: "/sell-your-car",
+});
 
 export default async function SellYourCarPage() {
   const locale = await getLocale();
@@ -18,6 +21,7 @@ export default async function SellYourCarPage() {
     <div className="bg-surface">
       <PageHeader
         label={t.pageHeaders.sellYourCar.label}
+        crumbs={[{ name: t.footer.home, path: "/" }, { name: t.pageHeaders.sellYourCar.label, path: "/sell-your-car" }]}
         title={t.pageHeaders.sellYourCar.title}
         subtitle={t.pageHeaders.sellYourCar.subtitle}
       />

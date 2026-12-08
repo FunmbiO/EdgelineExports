@@ -46,6 +46,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           <ThemeToggle theme={theme} />
           <Link
             href="/admin/login"
+            rel="nofollow"
             className="font-condensed text-xs uppercase tracking-wider text-surface-foreground/50 hover:text-edgeline-red"
           >
             {t.nav.admin}
@@ -100,6 +101,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           </Link>
           <Link
             href="/admin/login"
+            rel="nofollow"
             onClick={() => setOpen(false)}
             className="mt-2 py-2 text-center font-condensed text-xs uppercase tracking-wider text-surface-foreground/50"
           >

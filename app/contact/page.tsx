@@ -3,11 +3,15 @@ import PageHeader from "@/components/layout/PageHeader";
 import ContactForm from "@/components/forms/ContactForm";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import { CONTACT } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Get in touch with Edgeline Exports.",
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "Contact Us",
+  description:
+    "Contact Edgeline Exports about a vehicle, sourcing request or selling your car. Call (506) 232-4862 or email edgelineexports@gmail.com — we reply within one business day.",
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const locale = await getLocale();
@@ -15,27 +19,37 @@ export default async function ContactPage() {
 
   return (
     <div className="bg-surface">
-      <PageHeader label={t.pageHeaders.contact.label} title={t.pageHeaders.contact.title} />
+      <PageHeader label={t.pageHeaders.contact.label}
+        crumbs={[{ name: t.footer.home, path: "/" }, { name: t.pageHeaders.contact.label, path: "/contact" }]} title={t.pageHeaders.contact.title} />
 
       <div className="mx-auto max-w-6xl px-4 py-16 md:px-8">
         <div className="grid gap-10 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-6">
             <div className="border border-theme-border p-8">
-              <h3 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
+              <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
                 {t.contactPage.infoTitle}
-              </h3>
+              </h2>
               <ul className="mt-4 space-y-2 font-body text-surface-foreground/80">
-                <li>edgelineexports@gmail.com</li>
-                <li>(506) 232-4862</li>
-                <li>(506) 227-2923</li>
+                <li>
+                  <a href={`mailto:${CONTACT.email}`} className="hover:text-edgeline-red">
+                    {CONTACT.email}
+                  </a>
+                </li>
+                {CONTACT.phones.map((phone, i) => (
+                  <li key={phone}>
+                    <a href={`tel:${CONTACT.phonesE164[i]}`} className="hover:text-edgeline-red">
+                      {phone}
+                    </a>
+                  </li>
+                ))}
                 <li>{t.footer.nationwideDelivery}</li>
               </ul>
             </div>
 
             <div className="edge-accent-left border border-theme-border bg-surface p-8">
-              <h3 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
+              <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
                 {t.contactPage.responseTimeTitle}
-              </h3>
+              </h2>
               <p className="mt-2 font-body text-surface-foreground/60">{t.contactPage.responseTimeBody}</p>
             </div>
           </div>

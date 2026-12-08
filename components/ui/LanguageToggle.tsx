@@ -21,7 +21,8 @@ export default function LanguageToggle({ locale }: { locale: Locale }) {
       type="button"
       onClick={toggle}
       disabled={pending}
-      aria-label={locale === "en" ? "Passer au français" : "Switch to English"}
+      aria-label={locale === "en" ? "FR – Passer au français" : "EN – Switch to English"}
+      lang={locale === "en" ? "fr" : "en"}
       className="font-condensed text-xs uppercase tracking-wider text-surface-foreground/60 transition-colors hover:text-edgeline-red disabled:opacity-50"
     >
       {locale === "en" ? "FR" : "EN"}

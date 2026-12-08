@@ -1,5 +1,7 @@
 import Image from "next/image";
 import type { Vehicle } from "@/types/vehicle";
+import { vehicleImageAlt } from "@/lib/seo/vehicle";
+import { getVehicleTitle } from "@/lib/vehicle-specs";
 
 export default function VehicleMedia({
   vehicle,
@@ -7,7 +9,7 @@ export default function VehicleMedia({
   sizes = "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw",
   priority = false,
 }: {
-  vehicle: Pick<Vehicle, "make" | "model" | "year" | "images">;
+  vehicle: Pick<Vehicle, "make" | "model" | "year" | "trim" | "images">;
   className?: string;
   sizes?: string;
   priority?: boolean;
@@ -19,7 +21,7 @@ export default function VehicleMedia({
       <div className={`overflow-hidden bg-card ${className}`}>
         <Image
           src={primaryImage.url}
-          alt={primaryImage.alt ?? `${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+          alt={vehicleImageAlt(vehicle, 0, 1, primaryImage.alt)}
           fill
           sizes={sizes}
           priority={priority}
@@ -38,9 +40,7 @@ export default function VehicleMedia({
         aria-hidden="true"
       />
       <p className="relative px-4 text-center font-display text-2xl leading-tight text-card-foreground/70">
-        {vehicle.year}
-        <br />
-        {vehicle.make} {vehicle.model}
+        {getVehicleTitle(vehicle)}
       </p>
     </div>
   );

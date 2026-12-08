@@ -1,5 +1,33 @@
+const DEFAULT_SITE_URL = "https://www.edgelineexports.com";
+
+function canonicalSite() {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL);
+  } catch {
+    return new URL(DEFAULT_SITE_URL);
+  }
+}
+
+const site = canonicalSite();
+const isRealDomain = site.hostname.includes(".") && !/(localhost|vercel\.app)$/.test(site.hostname);
+// The bare domain and www both resolve to this project; send whichever one
+// isn't canonical to the canonical host so Google sees one copy of the site.
+const alternateHost = site.hostname.startsWith("www.")
+  ? site.hostname.slice(4)
+  : `www.${site.hostname}`;
+
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   experimental: {
     // Next's client-side Router Cache otherwise keeps a dynamic page's
     // last-rendered result for 30s and reuses it on soft navigation
@@ -12,6 +40,10 @@ const nextConfig = {
     },
   },
   images: {
+    formats: ["image/avif", "image/webp"],
+    // Uploaded photo URLs are content-unique (UUID paths), so optimised
+    // variants never go stale; a long TTL avoids re-encoding them.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",
@@ -19,6 +51,32 @@ const nextConfig = {
         pathname: "/storage/v1/object/public/**",
       },
     ],
+  },
+  async redirects() {
+    if (!isRealDomain) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: alternateHost }],
+        destination: `${site.origin}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/admin", headers: NOINDEX },
+      { source: "/admin/:path*", headers: NOINDEX },
+      { source: "/api/:path*", headers: NOINDEX },
+      // The production *.vercel.app alias serves the same pages as the real
+      // domain; keep it out of the index.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "(?<project>.+)\\.vercel\\.app" }],
+        headers: NOINDEX,
+      },
+    ];
   },
 };
 

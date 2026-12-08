@@ -5,6 +5,7 @@ import StatusTag from "@/components/inventory/StatusTag";
 import { formatPrice, formatMileage } from "@/lib/format";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
 
 export default async function CarCard({ vehicle }: { vehicle: Vehicle }) {
   const isSold = vehicle.status === "sold";
@@ -22,9 +23,7 @@ export default async function CarCard({ vehicle }: { vehicle: Vehicle }) {
       </div>
 
       <div className="p-5">
-        <p className="font-display text-2xl text-card-foreground">
-          {vehicle.year} {vehicle.make} {vehicle.model}
-        </p>
+        <h3 className="font-display text-2xl text-card-foreground">{getVehicleTitle(vehicle)}</h3>
         <p className="mt-1 font-body text-sm text-card-foreground/60">
           {formatMileage(vehicle.mileage)}
           {vehicle.color ? ` · ${vehicle.color}` : ""}
@@ -32,7 +31,7 @@ export default async function CarCard({ vehicle }: { vehicle: Vehicle }) {
 
         <div className="mt-4 flex items-center justify-between">
           <p className={`font-display text-xl ${isSold ? "text-card-foreground/40 line-through" : "text-edgeline-red"}`}>
-            {formatPrice(vehicle.price)}
+            {hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
           </p>
           <span className="font-condensed text-xs uppercase tracking-wider text-card-foreground/70 group-hover:text-edgeline-red">
             {t.inventory.viewDetails} →

@@ -6,13 +6,16 @@ import TrustSignals from "@/components/inventory/TrustSignals";
 import { getFeaturedTestimonials } from "@/lib/testimonials";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Learn about Edgeline Exports, our story, and our team.",
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "About Us – Online Luxury & Performance Car Dealer",
+  description:
+    "Meet Edgeline Exports: an online-only dealership buying, selling and sourcing luxury and performance cars across Canada and the US, with inspected, history-verified inventory.",
+  path: "/about",
+});
 
 export default async function AboutPage() {
   const testimonials = await getFeaturedTestimonials();
@@ -21,7 +24,8 @@ export default async function AboutPage() {
 
   return (
     <div className="bg-surface">
-      <PageHeader label={t.pageHeaders.about.label} title={t.pageHeaders.about.title} />
+      <PageHeader label={t.pageHeaders.about.label}
+        crumbs={[{ name: t.footer.home, path: "/" }, { name: t.pageHeaders.about.label, path: "/about" }]} title={t.pageHeaders.about.title} />
 
       <div className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">

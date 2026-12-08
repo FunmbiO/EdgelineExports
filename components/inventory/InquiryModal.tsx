@@ -171,7 +171,7 @@ export default function InquiryModal({ vehicle, locale }: { vehicle: InquiryVehi
                     {vehicle.year} {vehicle.make} {vehicle.model}
                   </p>
                   <p className="mt-1 font-display text-lg text-edgeline-red">
-                    {formatPrice(vehicle.price)}
+                    {vehicle.price > 0 ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
                   </p>
                 </div>
 
