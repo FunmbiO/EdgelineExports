@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/layout/Logo";
+import AccentTagline from "@/components/layout/AccentTagline";
 import { getTheme } from "@/lib/theme/server";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
@@ -29,7 +30,7 @@ export default async function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 md:grid-cols-4 md:px-8">
         <div className="col-span-2 md:col-span-1">
           <Logo variant={theme === "dark" ? "dark" : "light"} className="h-16 w-auto" />
-          <p className="mt-3 font-accent text-xl text-edgeline-red">{t.footer.tagline}</p>
+          <AccentTagline className="mt-3 text-xl text-edgeline-red">{t.footer.tagline}</AccentTagline>
         </div>
 
         <div>
@@ -69,7 +70,8 @@ export default async function Footer() {
           <ul className="mt-4 space-y-2 text-sm">
             <li>
               <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
-                {CONTACT.email}
+                {CONTACT.email.split("@")[0]}
+                <wbr />@{CONTACT.email.split("@")[1]}
               </a>
             </li>
             {CONTACT.phones.map((phone, i) => (

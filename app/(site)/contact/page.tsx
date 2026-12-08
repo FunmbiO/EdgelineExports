@@ -32,7 +32,8 @@ export default async function ContactPage() {
               <ul className="mt-4 space-y-2 font-body text-surface-foreground/80">
                 <li>
                   <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
-                    {CONTACT.email}
+                    {CONTACT.email.split("@")[0]}
+                    <wbr />@{CONTACT.email.split("@")[1]}
                   </a>
                 </li>
                 {CONTACT.phones.map((phone, i) => (

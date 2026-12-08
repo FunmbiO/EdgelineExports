@@ -36,7 +36,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["400", "600"],
+  // Only 400 is used on the site; the post generator loads its own
+  // heavier weights (components/admin/social/post-fonts.ts).
+  weight: "400",
   variable: "--font-barlow-condensed",
 });
 
