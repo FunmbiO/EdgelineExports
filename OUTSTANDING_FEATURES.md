@@ -265,7 +265,7 @@ Known limitations:
 - [ ] Can't literally send "from" edgelineexports@gmail.com — Resend
       requires a verified domain to send from, and gmail.com isn't one.
       The composer sends from the existing `RESEND_FROM_EMAIL` with
-      `EDGELINE_REPLY_TO_EMAIL` (edgelineexports@gmail.com) as Reply-To
+      `EDGELINE_REPLY_TO_EMAIL` (now replaced by `EDGELINE_TEAM_EMAIL`) as Reply-To
       instead, so replies still land in that inbox.
 - [ ] Sending to arbitrary client addresses from the composer won't
       actually deliver until Resend is out of sandbox mode (a real

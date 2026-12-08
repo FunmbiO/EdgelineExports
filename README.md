@@ -24,7 +24,7 @@ Every variable is documented in [`.env.example`](./.env.example). Summary:
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Same page — **server-only**, never expose to the client |
 | `NEXT_PUBLIC_SITE_URL` | Recommended | The primary domain (`https://www.edgelineexports.com`). Drives canonical URLs, the sitemap, Open Graph and email links. |
 | `ADMIN_EMAILS` | Recommended | Comma-separated emails allowed into `/admin`. |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `EDGELINE_TEAM_EMAIL`, `EDGELINE_REPLY_TO_EMAIL` | For email | [resend.com](https://resend.com) once the sending domain is verified |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `EDGELINE_TEAM_EMAIL` (the business inbox: receives all notifications and replies) | For email | [resend.com](https://resend.com) once the sending domain is verified |
 | `ANTHROPIC_API_KEY` (+ optional `AI_PROVIDER`, `AI_MODEL`, `AI_WEB_RESEARCH`) | For AI features | [console.anthropic.com](https://console.anthropic.com) → API keys. Without it the AI buttons show as unavailable. |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional | The `content` value of each verification meta tag |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional | GA4 → Admin → Data streams (`G-…`) |

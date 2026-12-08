@@ -1,9 +1,6 @@
-import { CONTACT } from "@/lib/site";
+import { BUSINESS_INBOX } from "@/lib/email/inbox";
 
-// Where client inquiries and form notifications are delivered. Defaults to
-// the business inbox; EDGELINE_TEAM_EMAIL overrides it (an empty value counts
-// as unset).
-const TEAM_EMAIL = process.env.EDGELINE_TEAM_EMAIL?.trim() || CONTACT.email;
+const TEAM_EMAIL = BUSINESS_INBOX;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://edgelineexports.com";
 
 function wrapper(title: string, bodyHtml: string): string {

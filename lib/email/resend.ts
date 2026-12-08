@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { BUSINESS_INBOX } from "@/lib/email/inbox";
 
 let client: Resend | null = null;
 
@@ -29,7 +30,8 @@ export async function sendEmail(params: {
       to: params.to,
       subject: params.subject,
       html: params.html,
-      ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+      // Replies always reach the business inbox, never the sending address.
+      replyTo: params.replyTo ?? BUSINESS_INBOX,
     });
     if (error) throw error;
     return { ok: true };
