@@ -305,3 +305,73 @@ html[data-intro-art="missing"] .brand-intro__tagline {
     transition: opacity 0.15s ease;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Admin shell — always dark, independent of the public theme toggle  */
+/* ------------------------------------------------------------------ */
+
+.admin-shell {
+  color-scheme: dark;
+  background-color: #0a0a0a;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Overscroll and the area behind dialogs match the dashboard. */
+html:has(.admin-shell) body {
+  background-color: #0a0a0a;
+}
+
+.admin-shell :is(h1, h2, h3, h4) {
+  font-family: var(--font-plus-jakarta-sans), Arial, sans-serif;
+  letter-spacing: normal;
+}
+
+/* A modal dialog is open: keep the page underneath from scrolling. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.admin-drawer[open] {
+  animation: admin-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-drawer::backdrop {
+  animation: admin-fade-in 0.22s ease;
+}
+
+dialog.admin-shell:not(.admin-drawer)[open] {
+  animation: admin-pop-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-toast {
+  animation: admin-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes admin-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes admin-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes admin-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-drawer[open],
+  .admin-drawer::backdrop,
+  dialog.admin-shell[open],
+  .admin-toast {
+    animation: none;
+  }
+}

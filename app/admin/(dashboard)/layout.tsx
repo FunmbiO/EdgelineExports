@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import AdminSidebar from "@/components/admin/AdminSidebar";
-import AdminTopBar from "@/components/admin/AdminTopBar";
-import AdminMobileNav from "@/components/admin/AdminMobileNav";
+import AdminShell from "@/components/admin/AdminShell";
+import { getNewLeadCount } from "@/lib/leads";
 
 // Every admin page depends on the signed-in user, so never try to prerender
 // them at build time. (Without this, the build's static pass reaches the
@@ -10,11 +9,7 @@ import AdminMobileNav from "@/components/admin/AdminMobileNav";
 // error on every deploy.)
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   let userEmail: string | null = null;
 
   try {
@@ -29,14 +24,11 @@ export default async function AdminDashboardLayout({
 
   if (!userEmail) redirect("/admin/login");
 
+  const newLeads = await getNewLeadCount();
+
   return (
-    <div className="flex min-h-screen bg-edgeline-black">
-      <AdminSidebar />
-      <div className="min-w-0 flex-1">
-        <AdminTopBar email={userEmail} />
-        <AdminMobileNav />
-        <main className="p-4 sm:p-6 md:p-10">{children}</main>
-      </div>
-    </div>
+    <AdminShell email={userEmail} newLeads={newLeads}>
+      {children}
+    </AdminShell>
   );
 }

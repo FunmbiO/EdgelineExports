@@ -60,6 +60,12 @@ const config: Config = {
       borderWidth: {
         3: "3px",
       },
+      // In-between steps for the admin's quiet surfaces and borders.
+      opacity: {
+        3: "0.03",
+        8: "0.08",
+        12: "0.12",
+      },
     },
   },
   plugins: [],

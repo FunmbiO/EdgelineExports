@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import Logo from "@/components/layout/Logo";
+import { Button, Field, inputClass } from "@/components/admin/ui/ui";
 
-export default function AdminLoginPage() {
+function friendlyAuthError(message: string): string {
+  if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again.";
+  if (/email not confirmed/i.test(message)) return "This account's email hasn't been confirmed yet.";
+  if (/rate limit|too many/i.test(message)) return "Too many attempts. Wait a minute, then try again.";
+  if (/fetch|network/i.test(message)) return "Couldn't reach the sign-in service. Check your connection and try again.";
+  return message;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const next = useSearchParams().get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,80 +26,74 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);
-
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    setIsSubmitting(false);
-
-    if (signInError) {
-      setError(signInError.message);
-      return;
+    try {
+      const { error: signInError } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) throw signInError;
+      // Only same-site admin paths are honoured as a return destination.
+      router.replace(next && next.startsWith("/admin/") ? next : "/admin/inventory");
+      router.refresh();
+    } catch (err) {
+      setError(friendlyAuthError(err instanceof Error ? err.message : "Sign-in failed."));
+      setIsSubmitting(false);
     }
-
-    router.push("/admin/inventory");
-    router.refresh();
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-edgeline-black px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm border border-edgeline-border bg-edgeline-black p-8"
-      >
-        <Logo className="h-16 w-auto" />
-        <h1 className="mt-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white/60">
-          Admin Login
-        </h1>
+    <form onSubmit={onSubmit} className="w-full max-w-sm">
+      <Image src="/brand/edgeline-logo-white.png" alt="Edgeline Exports" width={501} height={145} className="h-9 w-auto" priority />
+      <h1 className="mt-8 font-body text-xl font-semibold text-white">Sign in to the dashboard</h1>
+      <p className="mt-1 font-body text-sm text-white/55">Manage inventory, leads and posts.</p>
 
-        <div className="mt-8 space-y-5">
-          <div>
-            <label
-              htmlFor="email"
-              className="block font-condensed text-xs uppercase tracking-wider text-edgeline-white/70"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-2 w-full border border-edgeline-border bg-edgeline-black px-4 py-3 font-body text-edgeline-white focus:border-edgeline-red focus:outline-none"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="password"
-              className="block font-condensed text-xs uppercase tracking-wider text-edgeline-white/70"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 w-full border border-edgeline-border bg-edgeline-black px-4 py-3 font-body text-edgeline-white focus:border-edgeline-red focus:outline-none"
-            />
-          </div>
-        </div>
+      <div className="mt-8 space-y-5">
+        <Field id="email" label="Email">
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field id="password" label="Password">
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
 
-        {error && <p className="mt-4 text-sm text-edgeline-red">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-4 rounded-md border border-red-400/30 bg-red-500/[0.08] px-3 py-2.5 font-body text-sm text-red-100">
+          {error}
+        </p>
+      )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-8 w-full bg-edgeline-red px-8 py-3 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isSubmitting ? "Signing in..." : "Sign In"}
-        </button>
-      </form>
-    </div>
+      <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="mt-6 w-full">
+        {isSubmitting ? "Signing in…" : "Sign in"}
+      </Button>
+      <p className="mt-8 text-center font-body text-[13px] text-white/40">
+        <a href="/" className="underline decoration-white/20 underline-offset-2 hover:text-white/70">
+          Back to edgelineexports.com
+        </a>
+      </p>
+    </form>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <main className="admin-shell flex min-h-dvh items-center justify-center px-6 py-12">
+      <Suspense>
+        <LoginForm />
+      </Suspense>
+    </main>
   );
 }

@@ -45,6 +45,8 @@ export async function middleware(request: NextRequest) {
   if (!user && isAdminPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
+    // Return to the requested page after signing in (validated on the login page).
+    url.search = request.nextUrl.pathname === "/admin" ? "" : `?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
 

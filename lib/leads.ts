@@ -28,18 +28,30 @@ function mapLeadRow(row: LeadRow): Lead {
   };
 }
 
+/** Throws on database errors so callers can show "couldn't load" instead of an empty list. */
 export async function getLeads(status?: LeadStatus): Promise<Lead[]> {
+  const supabase = createAdminClient();
+  let query = supabase.from("leads").select("*").order("created_at", { ascending: false });
+  if (status) query = query.eq("status", status);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data as LeadRow[] | null)?.map(mapLeadRow) ?? [];
+}
+
+/** Count only — used by the admin navigation badge on every page. */
+export async function getNewLeadCount(): Promise<number> {
   try {
     const supabase = createAdminClient();
-    let query = supabase.from("leads").select("*").order("created_at", { ascending: false });
-    if (status) query = query.eq("status", status);
-
-    const { data, error } = await query;
+    const { count, error } = await supabase
+      .from("leads")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new");
     if (error) throw error;
-    return (data as LeadRow[] | null)?.map(mapLeadRow) ?? [];
+    return count ?? 0;
   } catch (err) {
-    console.error("getLeads failed:", err);
-    return [];
+    console.error("getNewLeadCount failed:", err);
+    return 0;
   }
 }
 
