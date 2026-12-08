@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sellRequestSchema } from "@/lib/validations/sell";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { RATE_LIMIT_MESSAGE, checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email/resend";
 import { sellClientEmail, sellTeamEmail } from "@/lib/email/templates";
 
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     const withinLimit = await checkRateLimit(supabase, ip);
     if (!withinLimit) {
       return NextResponse.json(
-        { error: "Too many submissions. Please try again later." },
+        { error: RATE_LIMIT_MESSAGE },
         { status: 429 },
       );
     }
