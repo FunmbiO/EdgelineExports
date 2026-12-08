@@ -112,7 +112,10 @@ export default async function RootLayout({
       >
         <NavigationProgress />
         {children}
-        <VercelAnalytics />
+        {/* The collection endpoints (/_vercel/insights, /_vercel/speed-insights)
+            exist only on Vercel deployments; elsewhere (next start, previews on
+            other hosts) the scripts would 404 and log console errors. */}
+        {process.env.VERCEL === "1" && <VercelAnalytics />}
       </body>
     </html>
   );

@@ -17,7 +17,11 @@ function publicOnly<T extends { url: string }>(event: T): T | null {
   }
 }
 
-/** Mounted once in the root layout; both scripts no-op outside Vercel deployments. */
+/**
+ * Mounted once in the root layout, on Vercel deployments only. Data appears
+ * once Web Analytics and Speed Insights are enabled for the project in the
+ * Vercel dashboard.
+ */
 export default function VercelAnalytics() {
   return (
     <>
