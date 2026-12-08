@@ -19,10 +19,11 @@ export const vehicleInputSchema = z.object({
   year: z.coerce.number().int().min(1900).max(2100),
   price: z.coerce.number().nonnegative(),
   mileage: z.coerce.number().int().nonnegative(),
-  color: z.string().trim().max(80).optional(),
+  // null clears a saved value on update (undefined leaves it untouched).
+  color: z.string().trim().max(80).nullable().optional(),
   status: vehicleStatusEnum,
-  badge: z.string().max(40).optional(),
-  description: z.string().max(5000).optional(),
+  badge: z.string().max(40).nullable().optional(),
+  description: z.string().max(5000).nullable().optional(),
   specs: z
     .record(z.string().max(40), z.string().trim().max(MAX_SPEC_VALUE).optional())
     .optional(),

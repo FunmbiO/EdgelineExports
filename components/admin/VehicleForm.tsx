@@ -1,22 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useMemo, useRef, useState } from "react";
 import AutofillPanel from "@/components/admin/ai/AutofillPanel";
 import SparkleIcon from "@/components/admin/ai/SparkleIcon";
-import { prepareImageForUpload } from "@/lib/images/prepare-upload";
+import PhotoManager from "@/components/admin/inventory/PhotoManager";
+import { useUnsavedChanges } from "@/components/admin/useUnsavedChanges";
+import { RequestError, requestJson, useToast } from "@/components/admin/ui/feedback";
+import {
+  Button,
+  Field,
+  Section,
+  VEHICLE_STATUS_META,
+  checkboxClass,
+  describedBy,
+  focusRing,
+  inputClass,
+  selectClass,
+} from "@/components/admin/ui/ui";
+import { AlertIcon, CheckIcon } from "@/components/admin/ui/icons";
 import type { AutofillProposal, AutofillTarget, AutofillableValues } from "@/lib/ai/apply-autofill";
 import { applyProposals } from "@/lib/ai/apply-autofill";
 import { CONDITION_OPTIONS, SPEC_FIELDS, getVehicleTitle, type SpecKey } from "@/lib/vehicle-specs";
 import type { Vehicle, VehicleImage, VehicleStatus } from "@/types/vehicle";
 
-const STATUS_OPTIONS: { value: VehicleStatus; label: string }[] = [
-  { value: "draft", label: "Draft" },
-  { value: "available", label: "Available" },
-  { value: "reserved", label: "Reserved" },
-  { value: "sold", label: "Sold" },
-];
+const STATUSES: VehicleStatus[] = ["draft", "available", "reserved", "sold"];
 
 const BADGE_OPTIONS = [
   { value: "", label: "None" },
@@ -24,15 +32,12 @@ const BADGE_OPTIONS = [
   { value: "Rare", label: "Rare" },
 ];
 
-const inputClass =
-  "mt-2 w-full border border-edgeline-border bg-edgeline-black px-4 py-3 font-body text-edgeline-white placeholder:text-edgeline-white/30 focus:border-edgeline-red focus:outline-none";
-const aiInputClass = "border-edgeline-red/60 bg-edgeline-red/[0.06]";
-const labelClass = "block font-condensed text-xs uppercase tracking-wider text-edgeline-white/70";
-
 const MANUFACTURER_SPECS = SPEC_FIELDS.filter((f) => !f.vehicleSpecific);
+const MAX_YEAR = new Date().getFullYear() + 2;
 
 interface FormValues extends AutofillableValues {
   price: string;
+  priceOnRequest: boolean;
   mileage: string;
   color: string;
   status: VehicleStatus;
@@ -44,14 +49,17 @@ interface AiFieldMeta {
   sources: { url: string; title: string }[];
 }
 
+type Errors = Partial<Record<"year" | "make" | "model" | "price" | "mileage" | "form", string>>;
+
 function initialValues(vehicle?: Vehicle): FormValues {
   return {
     year: vehicle?.year?.toString() ?? "",
     make: vehicle?.make ?? "",
     model: vehicle?.model ?? "",
     trim: vehicle?.trim ?? "",
-    price: vehicle?.price?.toString() ?? "",
-    mileage: vehicle?.mileage?.toString() ?? "",
+    price: vehicle && vehicle.price > 0 ? vehicle.price.toLocaleString("en-US") : "",
+    priceOnRequest: vehicle ? vehicle.price <= 0 : false,
+    mileage: vehicle ? vehicle.mileage.toLocaleString("en-US") : "",
     color: vehicle?.color ?? "",
     status: vehicle?.status ?? "draft",
     badge: vehicle?.badge ?? "",
@@ -64,29 +72,74 @@ function wordCount(text: string) {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
 
+function snapshot(values: FormValues, images: VehicleImage[]) {
+  const specs = Object.fromEntries(Object.entries(values.specs).filter(([, v]) => (v ?? "").trim()).sort());
+  return JSON.stringify({ ...values, specs, images: images.map((i) => i.url) });
+}
+
+function validate(values: FormValues): Errors {
+  const errors: Errors = {};
+  const year = Number(values.year);
+  if (!values.year.trim()) errors.year = "Enter the model year.";
+  else if (!Number.isInteger(year) || year < 1900 || year > MAX_YEAR) errors.year = `Enter a year between 1900 and ${MAX_YEAR}.`;
+  if (!values.make.trim()) errors.make = "Enter the make, e.g. Porsche.";
+  if (!values.model.trim()) errors.model = "Enter the model, e.g. 911.";
+  if (!values.priceOnRequest) {
+    const price = Number(values.price.replace(/[,\s$]/g, ""));
+    if (!values.price.trim()) errors.price = "Enter a price, or choose Price on request.";
+    else if (!Number.isFinite(price) || price <= 0) errors.price = "Enter a price above 0.";
+  }
+  const mileage = Number(values.mileage.replace(/[,\s]/g, ""));
+  if (!values.mileage.trim()) errors.mileage = "Enter the mileage (0 for a new car).";
+  else if (!Number.isInteger(mileage) || mileage < 0) errors.mileage = "Enter whole miles, e.g. 12450.";
+  return errors;
+}
+
 export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle; aiEnabled: boolean }) {
   const router = useRouter();
+  const toast = useToast();
   const isEditing = Boolean(vehicle);
 
   const [values, setValues] = useState<FormValues>(() => initialValues(vehicle));
   const [images, setImages] = useState<VehicleImage[]>(vehicle?.images ?? []);
+  const [baseline, setBaseline] = useState(() => snapshot(initialValues(vehicle), vehicle?.images ?? []));
   const [aiFilled, setAiFilled] = useState<Map<AutofillTarget, AiFieldMeta>>(new Map());
   const [undoSnapshot, setUndoSnapshot] = useState<{ values: FormValues; aiFilled: Map<AutofillTarget, AiFieldMeta> } | null>(null);
   // Ref, not state: onRunStart and onApply fire in the same tick.
   const snapshotTaken = useRef(false);
-
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
-  const [isDraggingOver, setIsDraggingOver] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const aiFilledSet = new Set(aiFilled.keys());
+  const dirty = snapshot(values, images) !== baseline;
+  useUnsavedChanges(dirty && !isSubmitting);
+
+  const aiFilledSet = useMemo(() => new Set(aiFilled.keys()), [aiFilled]);
+  const title = getVehicleTitle({
+    year: Number(values.year) || 0,
+    make: values.make,
+    model: values.model,
+    trim: values.trim || null,
+  }).replace(/^0 /, "");
+
+  const update = (patch: Partial<FormValues>) => {
+    setValues((v) => {
+      const next = { ...v, ...patch };
+      if (submitted) setErrors(validate(next));
+      return next;
+    });
+  };
 
   // A manual edit means the admin owns the value now: drop its AI marker so
   // a later autofill run treats it as protected.
-  const editField = (target: AutofillTarget, update: (v: FormValues) => FormValues) => {
-    setValues(update);
+  const editField = (target: AutofillTarget, patch: (v: FormValues) => FormValues) => {
+    setValues((v) => {
+      const next = patch(v);
+      if (submitted) setErrors(validate(next));
+      return next;
+    });
     if (aiFilled.has(target)) {
       setAiFilled((prev) => {
         const next = new Map(prev);
@@ -125,12 +178,11 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
     const meta = aiFilled.get(target);
     if (!meta) return null;
     const isSpec = target.startsWith("spec:");
+    const verified = !isSpec || meta.verified;
     return (
       <span
-        title={meta.sources.length > 0 ? meta.sources.map((s) => s.url).join("\n") : "Not matched to a live source — verify"}
-        className={`ml-2 inline-flex items-center gap-1 align-middle font-condensed text-[10px] uppercase tracking-wider ${
-          !isSpec || meta.verified ? "text-edgeline-red" : "text-amber-400"
-        }`}
+        title={meta.sources.length > 0 ? meta.sources.map((s) => s.url).join("\n") : "Not matched to a live source — please verify"}
+        className={`inline-flex items-center gap-1 font-body text-[11px] font-medium ${verified ? "text-red-300" : "text-amber-300"}`}
       >
         <SparkleIcon className="h-3 w-3" />
         {isSpec ? (meta.verified ? "AI · sourced" : "AI · verify") : "AI"}
@@ -138,70 +190,29 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
     );
   };
 
-  const fieldClass = (target: AutofillTarget) => `${inputClass} ${aiFilled.has(target) ? aiInputClass : ""}`;
+  const aiClass = (target: AutofillTarget) => (aiFilled.has(target) ? "border-edgeline-red/50 bg-edgeline-red/[0.06]" : "");
 
-  const handleImageUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const fileList = Array.from(files).filter((file) => file.type.startsWith("image/"));
-    if (fileList.length === 0) {
-      setError("Only image files can be uploaded.");
-      return;
-    }
-    setUploading(true);
-    setUploadProgress({ done: 0, total: fileList.length });
-    setError(null);
-    const supabase = createClient();
-    const altBase = getVehicleTitle({
-      year: Number(values.year) || 0,
-      make: values.make,
-      model: values.model,
-      trim: values.trim || null,
-    }).replace(/^0 /, "");
-
-    try {
-      const uploaded: VehicleImage[] = [];
-      for (let i = 0; i < fileList.length; i++) {
-        const prepared = await prepareImageForUpload(fileList[i]);
-        const path = `${crypto.randomUUID()}-${prepared.fileName}`;
-        const { error: uploadError } = await supabase.storage
-          .from("vehicle-images")
-          .upload(path, prepared.blob, { cacheControl: "31536000", upsert: false, contentType: prepared.contentType });
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage.from("vehicle-images").getPublicUrl(path);
-        uploaded.push({ url: data.publicUrl, alt: altBase || undefined });
-        setUploadProgress({ done: i + 1, total: fileList.length });
-      }
-      setImages((prev) => [...prev, ...uploaded]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Image upload failed.");
-    } finally {
-      setUploading(false);
-      setUploadProgress(null);
+  const focusFirstError = (errs: Errors) => {
+    const order: (keyof Errors)[] = ["year", "make", "model", "mileage", "price"];
+    const first = order.find((k) => errs[k]);
+    if (first) {
+      const el = document.getElementById(first);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   };
-
-  const moveImage = (index: number, delta: number) => {
-    setImages((prev) => {
-      const next = [...prev];
-      const target = index + delta;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  };
-
-  const makeCover = (index: number) => {
-    setImages((prev) => [prev[index], ...prev.filter((_, i) => i !== index)]);
-  };
-
-  const removeImage = (url: string) => setImages((prev) => prev.filter((img) => img.url !== url));
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+    setSubmitted(true);
+    const errs = validate(values);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      focusFirstError(errs);
+      return;
+    }
 
+    setIsSubmitting(true);
     const specs = Object.fromEntries(
       Object.entries(values.specs)
         .map(([k, v]) => [k, (v ?? "").trim()])
@@ -213,258 +224,331 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
       model: values.model.trim(),
       trim: values.trim.trim() || null,
       year: Number(values.year),
-      price: Number(values.price || 0),
-      mileage: Number(values.mileage || 0),
-      color: values.color.trim() || undefined,
+      price: values.priceOnRequest ? 0 : Number(values.price.replace(/[,\s$]/g, "")),
+      mileage: Number(values.mileage.replace(/[,\s]/g, "")),
+      // null clears a previously saved value.
+      color: values.color.trim() || null,
       status: values.status,
-      badge: values.badge || undefined,
-      description: values.description.trim() || undefined,
+      badge: values.badge || null,
+      description: values.description.trim() || null,
       specs,
       images: images.map((img, index) => ({ ...img, sortOrder: index })),
     };
 
     try {
-      const res = await fetch(isEditing ? `/api/admin/vehicles/${vehicle!.id}` : "/api/admin/vehicles", {
-        method: isEditing ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(typeof json.error === "string" ? json.error : "Please check the highlighted fields and try again.");
-      }
+      const res = await requestJson<{ vehicle: { id: string } }>(
+        isEditing ? `/api/admin/vehicles/${vehicle!.id}` : "/api/admin/vehicles",
+        {
+          method: isEditing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
 
-      router.push("/admin/inventory");
-      router.refresh();
+      setBaseline(snapshot(values, images));
+      if (isEditing) {
+        toast({ tone: "success", title: "Changes saved", description: values.status === "draft" ? "This listing is still a draft." : undefined });
+        router.refresh();
+        setIsSubmitting(false);
+      } else {
+        toast({
+          tone: "success",
+          title: "Vehicle created",
+          description: values.status === "draft" ? "Saved as a draft — publish it when it's ready." : "It's now live on the website.",
+        });
+        router.replace(`/admin/inventory/${res.vehicle.id}/edit`);
+        router.refresh();
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const fieldErrors = err instanceof RequestError ? err.fieldErrors : {};
+      const mapped: Errors = {};
+      for (const key of ["year", "make", "model", "price", "mileage"] as const) {
+        if (fieldErrors[key]?.[0]) mapped[key] = fieldErrors[key]![0];
+      }
+      setErrors({ ...mapped, form: err instanceof Error ? err.message : "Something went wrong. Your changes are still here — try again." });
       setIsSubmitting(false);
+      if (Object.keys(mapped).length > 0) focusFirstError(mapped);
     }
   };
 
+  const discard = () => {
+    const fresh = initialValues(vehicle);
+    setValues(fresh);
+    setImages(vehicle?.images ?? []);
+    setAiFilled(new Map());
+    setUndoSnapshot(null);
+    setErrors({});
+    setSubmitted(false);
+  };
+
   const descriptionWords = wordCount(values.description);
+  const errorCount = Object.keys(errors).filter((k) => k !== "form").length;
+
+  const checklist = [
+    { label: "Year, make and model", done: Boolean(values.year && values.make.trim() && values.model.trim()) },
+    { label: values.priceOnRequest ? "Price on request" : "Price", done: values.priceOnRequest || Number(values.price.replace(/,/g, "")) > 0 },
+    { label: images.length >= 5 ? `${images.length} photos` : `Photos (${images.length}/5 recommended)`, done: images.length >= 5, partial: images.length > 0 },
+    { label: "Description", done: descriptionWords >= 40, partial: descriptionWords > 0 },
+    {
+      label: "Key specs",
+      done: Boolean(values.specs.engine?.trim() && values.specs.horsepower?.trim() && values.specs.transmission?.trim()),
+      partial: MANUFACTURER_SPECS.some((f) => values.specs[f.key]?.trim()),
+    },
+  ];
+
+  const field = (id: keyof Errors) => ({ error: errors[id] ?? null, ...describedBy(id, { error: errors[id] }) });
 
   return (
-    <div className="space-y-6">
-      <AutofillPanel
-        aiEnabled={aiEnabled}
-        initialVehicleName={vehicle ? getVehicleTitle(vehicle) : ""}
-        values={values}
-        aiFilled={aiFilledSet}
-        onRunStart={() => {
-          snapshotTaken.current = false;
-        }}
-        onApply={handleAutofill}
-        onUndo={undoAutofill}
-        canUndo={Boolean(undoSnapshot)}
-      />
-
-      <form onSubmit={onSubmit} className="space-y-10 border border-edgeline-border bg-edgeline-black p-4 sm:p-8">
-        <fieldset>
-          <legend className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">Vehicle</legend>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className={labelClass} htmlFor="year">Year{aiBadge("year")}</label>
-              <input id="year" type="number" inputMode="numeric" required min={1900} max={2100} value={values.year} onChange={(e) => setBase("year", e.target.value)} className={fieldClass("year")} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="make">Make{aiBadge("make")}</label>
-              <input id="make" required value={values.make} onChange={(e) => setBase("make", e.target.value)} className={fieldClass("make")} placeholder="Porsche" />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="model">Model{aiBadge("model")}</label>
-              <input id="model" required value={values.model} onChange={(e) => setBase("model", e.target.value)} className={fieldClass("model")} placeholder="911" />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="trim">Trim{aiBadge("trim")}</label>
-              <input id="trim" value={values.trim} onChange={(e) => setBase("trim", e.target.value)} className={fieldClass("trim")} placeholder="GT3 RS" />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="price">Price (USD)</label>
-              <input id="price" type="number" inputMode="numeric" min={0} required value={values.price} onChange={(e) => setValues((v) => ({ ...v, price: e.target.value }))} className={inputClass} />
-              <p className="mt-1 font-body text-[11px] text-edgeline-white/40">Enter 0 to show &ldquo;Price on Request&rdquo;.</p>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="mileage">Mileage (mi)</label>
-              <input id="mileage" type="number" inputMode="numeric" min={0} required value={values.mileage} onChange={(e) => setValues((v) => ({ ...v, mileage: e.target.value }))} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="color">Exterior Colour</label>
-              <input id="color" value={values.color} onChange={(e) => setValues((v) => ({ ...v, color: e.target.value }))} className={inputClass} placeholder="GT Silver Metallic" />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="status">Status</label>
-              <select id="status" value={values.status} onChange={(e) => setValues((v) => ({ ...v, status: e.target.value as VehicleStatus }))} className={inputClass}>
-                {STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="badge">Badge</label>
-              <select id="badge" value={values.badge} onChange={(e) => setValues((v) => ({ ...v, badge: e.target.value }))} className={inputClass}>
-                {BADGE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="admin-form">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        {/* Vehicle */}
+        <Section id="details" title="Vehicle" className="lg:col-start-1">
+          <div className="mb-6">
+            <AutofillPanel
+              aiEnabled={aiEnabled}
+              defaultOpen={!isEditing}
+              initialVehicleName={vehicle ? getVehicleTitle(vehicle) : ""}
+              values={values}
+              aiFilled={aiFilledSet}
+              onRunStart={() => {
+                snapshotTaken.current = false;
+              }}
+              onApply={handleAutofill}
+              onUndo={undoAutofill}
+              canUndo={Boolean(undoSnapshot)}
+            />
           </div>
-        </fieldset>
 
-        <fieldset>
-          <legend className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">Factory Specifications</legend>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {MANUFACTURER_SPECS.map((field) => (
-              <div key={field.key}>
-                <label className={labelClass} htmlFor={`spec-${field.key}`}>
-                  {field.label}
-                  {aiBadge(`spec:${field.key}`)}
-                </label>
-                <input
-                  id={`spec-${field.key}`}
-                  value={values.specs[field.key] ?? ""}
-                  onChange={(e) => setSpec(field.key, e.target.value)}
-                  placeholder={field.placeholder}
-                  className={fieldClass(`spec:${field.key}`)}
-                />
-              </div>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">This Vehicle</legend>
-          <p className="mt-1 font-body text-xs text-edgeline-white/40">Details specific to the car you&apos;re selling. AI never fills these.</p>
-          <div className="mt-4 grid gap-6 sm:grid-cols-3">
-            <div>
-              <label className={labelClass} htmlFor="spec-interiorColor">Interior Colour</label>
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            <Field id="year" label="Year" required error={errors.year} labelAside={aiBadge("year")}>
+              <input
+                id="year"
+                inputMode="numeric"
+                autoComplete="off"
+                value={values.year}
+                onChange={(e) => setBase("year", e.target.value.replace(/[^\d]/g, "").slice(0, 4))}
+                placeholder="2023"
+                className={`${inputClass} ${aiClass("year")}`}
+                {...field("year")}
+              />
+            </Field>
+            <Field id="make" label="Make" required error={errors.make} labelAside={aiBadge("make")}>
+              <input id="make" autoComplete="off" value={values.make} onChange={(e) => setBase("make", e.target.value)} placeholder="Porsche" className={`${inputClass} ${aiClass("make")}`} {...field("make")} />
+            </Field>
+            <Field id="model" label="Model" required error={errors.model} labelAside={aiBadge("model")}>
+              <input id="model" autoComplete="off" value={values.model} onChange={(e) => setBase("model", e.target.value)} placeholder="911" className={`${inputClass} ${aiClass("model")}`} {...field("model")} />
+            </Field>
+            <Field id="trim" label="Trim" optional labelAside={aiBadge("trim")}>
+              <input id="trim" autoComplete="off" value={values.trim} onChange={(e) => setBase("trim", e.target.value)} placeholder="GT3 RS" className={`${inputClass} ${aiClass("trim")}`} />
+            </Field>
+            <Field id="mileage" label="Mileage" required error={errors.mileage} hint="In miles.">
+              <input
+                id="mileage"
+                inputMode="numeric"
+                autoComplete="off"
+                value={values.mileage}
+                onChange={(e) => update({ mileage: e.target.value.replace(/[^\d,]/g, "") })}
+                placeholder="12,450"
+                className={inputClass}
+                {...describedBy("mileage", { error: errors.mileage, hint: true })}
+              />
+            </Field>
+            <Field id="color" label="Exterior colour" optional>
+              <input id="color" value={values.color} onChange={(e) => update({ color: e.target.value })} placeholder="GT Silver Metallic" className={inputClass} />
+            </Field>
+            <Field id="spec-interiorColor" label="Interior" optional>
               <input id="spec-interiorColor" value={values.specs.interiorColor ?? ""} onChange={(e) => setSpec("interiorColor", e.target.value)} placeholder="Black / Guards Red" className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="spec-condition">Condition</label>
-              <select id="spec-condition" value={values.specs.condition ?? ""} onChange={(e) => setSpec("condition", e.target.value)} className={inputClass}>
+            </Field>
+            <Field id="spec-condition" label="Condition" optional>
+              <select id="spec-condition" value={values.specs.condition ?? ""} onChange={(e) => setSpec("condition", e.target.value)} className={selectClass}>
                 {CONDITION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="spec-location">Vehicle Location</label>
+            </Field>
+            <Field id="spec-location" label="Vehicle location" optional className="sm:col-span-2">
               <input id="spec-location" value={values.specs.location ?? ""} onChange={(e) => setSpec("location", e.target.value)} placeholder="Moncton, NB" className={inputClass} />
-            </div>
+            </Field>
           </div>
-        </fieldset>
+        </Section>
 
-        <div>
-          <label className={labelClass} htmlFor="description">Description{aiBadge("description")}</label>
-          <textarea
-            id="description"
-            rows={8}
-            value={values.description}
-            onChange={(e) => setBase("description", e.target.value)}
-            className={`${fieldClass("description")} resize-y`}
-          />
-          <p className="mt-1 font-body text-[11px] text-edgeline-white/40">
-            {descriptionWords} words · separate paragraphs with a blank line.
-          </p>
-        </div>
-
-        <div>
-          <h3 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">Photos</h3>
-          <p className="mt-1 font-body text-xs text-edgeline-white/40">
-            The first photo is the cover. Photos are resized and optimised automatically on upload.
-          </p>
-
-          {images.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-4">
-              {images.map((img, index) => (
-                <li key={img.url} className="w-36">
-                  <div className={`relative h-24 w-36 overflow-hidden border ${index === 0 ? "border-edgeline-red" : "border-edgeline-border"}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.url} alt={img.alt ?? ""} className="h-full w-full object-cover" />
-                    {index === 0 && (
-                      <span className="absolute left-1 top-1 bg-edgeline-red px-1.5 py-0.5 font-condensed text-[10px] uppercase tracking-wider text-edgeline-white">
-                        Cover
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removeImage(img.url)}
-                      aria-label={`Remove photo ${index + 1}`}
-                      className="absolute right-1 top-1 bg-edgeline-black/80 px-1.5 py-0.5 text-xs text-edgeline-white hover:text-edgeline-red"
+        {/* Status, price & checklist — a sticky side panel on desktop, second on phones. */}
+        <div className="space-y-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-4 lg:row-start-1">
+          <Section id="publishing" title="Status & price">
+            <fieldset>
+              <legend className="mb-2 font-body text-sm font-medium text-white/85">Status</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {STATUSES.map((status) => {
+                  const meta = VEHICLE_STATUS_META[status];
+                  const checked = values.status === status;
+                  return (
+                    <label
+                      key={status}
+                      className={`relative flex min-h-[52px] cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-white/80 ${
+                        checked ? "border-white/40 bg-white/[0.07]" : "border-white/10 hover:border-white/20"
+                      }`}
                     >
-                      ✕
-                    </button>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between font-condensed text-[11px] uppercase tracking-wider text-edgeline-white/60">
-                    <button type="button" onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} className="px-1 hover:text-edgeline-red disabled:opacity-30">←</button>
-                    {index !== 0 ? (
-                      <button type="button" onClick={() => makeCover(index)} className="hover:text-edgeline-red">Make cover</button>
-                    ) : (
-                      <span>{index + 1}</span>
-                    )}
-                    <button type="button" onClick={() => moveImage(index, 1)} disabled={index === images.length - 1} aria-label={`Move photo ${index + 1} later`} className="px-1 hover:text-edgeline-red disabled:opacity-30">→</button>
-                  </div>
+                      <input type="radio" name="status" value={status} checked={checked} onChange={() => update({ status })} className="sr-only" />
+                      <span className="flex items-center gap-2 font-body text-sm font-medium text-white">
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full ${
+                            { draft: "bg-white/50", available: "bg-emerald-400", reserved: "bg-amber-400", sold: "bg-edgeline-red" }[status]
+                          }`}
+                        />
+                        {meta.label}
+                      </span>
+                      <span className="mt-0.5 font-body text-xs text-white/50">{meta.description}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="mt-5 space-y-4">
+              <Field id="price" label="Price (USD)" required={!values.priceOnRequest} error={errors.price}>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm text-white/40">$</span>
+                  <input
+                    id="price"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={values.priceOnRequest ? "" : values.price}
+                    disabled={values.priceOnRequest}
+                    onChange={(e) => update({ price: e.target.value.replace(/[^\d,]/g, "") })}
+                    placeholder={values.priceOnRequest ? "On request" : "329,000"}
+                    className={`${inputClass} pl-7`}
+                    {...field("price")}
+                  />
+                </div>
+              </Field>
+              <label className="flex min-h-[32px] cursor-pointer items-center gap-2.5 font-body text-sm text-white/80">
+                <input
+                  type="checkbox"
+                  checked={values.priceOnRequest}
+                  onChange={(e) => update({ priceOnRequest: e.target.checked })}
+                  className={checkboxClass}
+                />
+                Price on request
+              </label>
+              <Field id="badge" label="Badge" optional hint="Featured cars appear as the homepage pick.">
+                <select id="badge" value={values.badge} onChange={(e) => update({ badge: e.target.value })} className={selectClass} aria-describedby="badge-hint">
+                  {BADGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </Section>
+
+          <Section title="Listing checklist" className="hidden lg:block">
+            <ul className="space-y-2.5">
+              {checklist.map((item) => (
+                <li key={item.label} className="flex items-center gap-2.5 font-body text-sm">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                      item.done ? "bg-emerald-500/15 text-emerald-300" : item.partial ? "bg-amber-500/15 text-amber-300" : "bg-white/[0.06] text-white/30"
+                    }`}
+                  >
+                    {item.done ? <CheckIcon className="h-3 w-3" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                  </span>
+                  <span className={item.done ? "text-white/80" : "text-white/55"}>
+                    {item.label}
+                    <span className="sr-only">{item.done ? " — done" : " — to do"}</span>
+                  </span>
                 </li>
               ))}
             </ul>
-          )}
-
-          <label
-            htmlFor="photo-upload"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDraggingOver(true);
-            }}
-            onDragLeave={() => setIsDraggingOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDraggingOver(false);
-              handleImageUpload(e.dataTransfer.files);
-            }}
-            className={`mt-4 flex cursor-pointer flex-col items-center justify-center border-2 border-dashed px-6 py-10 text-center transition-colors ${
-              isDraggingOver ? "border-edgeline-red bg-edgeline-red/5" : "border-edgeline-border"
-            } ${uploading ? "pointer-events-none opacity-50" : ""}`}
-          >
-            <p className="font-condensed text-sm uppercase tracking-wider text-edgeline-white/70">
-              Drag photos here or click to browse
-            </p>
-            <p className="mt-1 font-body text-xs text-edgeline-white/40">You can select multiple photos at once</p>
-            <input
-              id="photo-upload"
-              type="file"
-              accept="image/*"
-              multiple
-              disabled={uploading}
-              onChange={(e) => {
-                handleImageUpload(e.target.files);
-                e.target.value = "";
-              }}
-              className="hidden"
-            />
-          </label>
-
-          {uploadProgress && (
-            <p className="mt-2 text-xs text-edgeline-white/50" aria-live="polite">
-              Optimising and uploading {uploadProgress.done} of {uploadProgress.total}…
-            </p>
-          )}
+          </Section>
         </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-edgeline-red">
-            {error}
-          </p>
-        )}
+        <Section id="photos" title="Photos" description="The first photo is the cover on the website and in Instagram posts." className="lg:col-start-1">
+          <PhotoManager images={images} onChange={setImages} altBase={title} onBusyChange={setUploading} />
+        </Section>
 
-        <button
-          type="submit"
-          disabled={isSubmitting || uploading}
-          className="bg-edgeline-red px-8 py-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isSubmitting ? "Saving..." : isEditing ? "Save Changes" : "Create Vehicle"}
-        </button>
-      </form>
-    </div>
+        <Section id="description-section" title="Description" className="lg:col-start-1">
+          <Field
+            id="description"
+            label="Listing description"
+            optional
+            labelAside={aiBadge("description")}
+            hint={`${descriptionWords} words · separate paragraphs with a blank line. 100–180 words reads best.`}
+          >
+            <textarea
+              id="description"
+              rows={8}
+              value={values.description}
+              onChange={(e) => setBase("description", e.target.value)}
+              aria-describedby="description-hint"
+              className={`${inputClass} min-h-[11rem] resize-y leading-relaxed ${aiClass("description")}`}
+            />
+          </Field>
+        </Section>
+
+        <Section id="specs" title="Specifications" description="Factory figures. AI autofill can complete these from the vehicle name." className="lg:col-start-1">
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+            {MANUFACTURER_SPECS.map((f) => (
+              <Field key={f.key} id={`spec-${f.key}`} label={f.label} labelAside={aiBadge(`spec:${f.key}`)}>
+                <input
+                  id={`spec-${f.key}`}
+                  value={values.specs[f.key] ?? ""}
+                  onChange={(e) => setSpec(f.key, e.target.value)}
+                  placeholder={f.placeholder}
+                  className={`${inputClass} ${aiClass(`spec:${f.key}`)}`}
+                />
+              </Field>
+            ))}
+          </div>
+        </Section>
+      </div>
+
+      {/* Save bar: sticks to the bottom of the viewport while the form is on screen. */}
+      <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-white/[0.08] bg-[#0a0a0a]/92 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur supports-[backdrop-filter]:bg-[#0a0a0a]/80 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0 font-body text-sm" aria-live="polite">
+            {errors.form ? (
+              <span className="inline-flex items-center gap-2 text-red-300">
+                <AlertIcon className="h-4 w-4 shrink-0" /> {errors.form}
+              </span>
+            ) : errorCount > 0 ? (
+              <span className="inline-flex items-center gap-2 text-red-300">
+                <AlertIcon className="h-4 w-4 shrink-0" /> Fix {errorCount} field{errorCount === 1 ? "" : "s"} to save
+              </span>
+            ) : uploading ? (
+              <span className="text-white/60">Uploading photos…</span>
+            ) : dirty ? (
+              <span className="inline-flex items-center gap-2 text-white/75">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" /> Unsaved changes
+              </span>
+            ) : isEditing ? (
+              <span className="text-white/45">All changes saved</span>
+            ) : (
+              <span className="text-white/45">Fill in the required fields to create the listing</span>
+            )}
+          </div>
+          <div className="flex w-full gap-2 sm:w-auto">
+            {isEditing && dirty && (
+              <Button variant="ghost" onClick={discard} disabled={isSubmitting} className="flex-1 sm:flex-none">
+                Discard
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              loading={isSubmitting}
+              disabled={uploading || (isEditing && !dirty)}
+              className={`flex-[2] sm:flex-none sm:min-w-[9rem] ${focusRing}`}
+            >
+              {isSubmitting ? "Saving…" : isEditing ? "Save changes" : values.status === "draft" ? "Save draft" : "Create & publish"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </form>
   );
 }
