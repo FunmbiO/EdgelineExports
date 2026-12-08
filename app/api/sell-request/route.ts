@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, email, ...vehicleDetails } = parsed.data;
+    const { name, email, makeModel, year, mileage, interest, details } = parsed.data;
 
     const { data: lead, error: leadError } = await supabase
       .from("leads")
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     await Promise.all([
       sendEmail(sellClientEmail({ name, email, reference })),
-      sendEmail(sellTeamEmail({ name, email, reference, ...vehicleDetails })),
+      sendEmail(sellTeamEmail({ name, email, reference, leadId: lead.id, makeModel, year, mileage, interest, details })),
     ]);
 
     return NextResponse.json({ ok: true, reference });

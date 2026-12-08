@@ -3,6 +3,8 @@ import { inquirySchema } from "@/lib/validations/inquiry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email/resend";
+import { emailVehicleImage } from "@/lib/email/vehicle-image";
+import { getVehicleTitle } from "@/lib/vehicle-specs";
 import { inquiryClientEmail, inquiryTeamEmail } from "@/lib/email/templates";
 import { formatPrice } from "@/lib/format";
 
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest) {
 
     const { data: vehicle, error: vehicleError } = await supabase
       .from("vehicles")
-      .select("year, make, model, price")
+      .select("year, make, model, trim, price, images")
       .eq("slug", vehicleSlug)
       .maybeSingle();
 
@@ -50,8 +52,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Vehicle not found." }, { status: 404 });
     }
 
-    const vehicleLabel = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
-    const vehiclePriceLabel = formatPrice(Number(vehicle.price));
+    const vehicleLabel = getVehicleTitle(vehicle);
+    const vehiclePriceLabel = Number(vehicle.price) > 0 ? formatPrice(Number(vehicle.price)) : "Price on request";
+    const vehicleImage = emailVehicleImage(vehicle.images);
 
     const { data: lead, error: leadError } = await supabase
       .from("leads")
@@ -100,6 +103,7 @@ export async function POST(request: NextRequest) {
           vehicleLabel,
           vehiclePrice: vehiclePriceLabel,
           vehicleSlug,
+          vehicleImage,
           reference,
         }),
       ),
@@ -113,6 +117,8 @@ export async function POST(request: NextRequest) {
           vehicleSlug,
           notes,
           reference,
+          vehicleImage,
+          leadId: lead.id,
         }),
       ),
     ]);

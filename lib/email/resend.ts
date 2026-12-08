@@ -1,6 +1,8 @@
 import "server-only";
 import { Resend } from "resend";
 import { BUSINESS_INBOX } from "@/lib/email/inbox";
+import { EMAIL_LOGO } from "@/lib/email/logo";
+import { SITE_NAME } from "@/lib/site";
 
 let client: Resend | null = null;
 
@@ -10,10 +12,17 @@ function getClient(): Resend | null {
   return client;
 }
 
+/** Show the brand name in inboxes ("Edgeline Exports <leads@…>") unless the variable already names a sender. */
+function fromAddress(): string {
+  const raw = process.env.RESEND_FROM_EMAIL?.trim() || "leads@edgelineexports.com";
+  return raw.includes("<") ? raw : `${SITE_NAME} <${raw}>`;
+}
+
 export async function sendEmail(params: {
   to: string;
   subject: string;
   html: string;
+  text?: string;
   replyTo?: string;
 }): Promise<{ ok: boolean; error?: string }> {
   const resend = getClient();
@@ -26,12 +35,27 @@ export async function sendEmail(params: {
 
   try {
     const { error } = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL ?? "leads@edgelineexports.com",
+      from: fromAddress(),
       to: params.to,
       subject: params.subject,
       html: params.html,
-      // Replies always reach the business inbox, never the sending address.
+      ...(params.text ? { text: params.text } : {}),
+      // Replies reach the business inbox (or, on team notifications, the customer), never the sending address.
       replyTo: params.replyTo ?? BUSINESS_INBOX,
+      // The header logo travels inside the email (cid:), so it shows even when
+      // the mail app blocks remote images.
+      ...(params.html.includes(`cid:${EMAIL_LOGO.contentId}`)
+        ? {
+            attachments: [
+              {
+                filename: EMAIL_LOGO.filename,
+                content: Buffer.from(EMAIL_LOGO.base64, "base64"),
+                contentType: "image/png",
+                contentId: EMAIL_LOGO.contentId,
+              },
+            ],
+          }
+        : {}),
     });
     if (error) throw error;
     return { ok: true };

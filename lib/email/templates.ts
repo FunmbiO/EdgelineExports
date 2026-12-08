@@ -1,24 +1,50 @@
+// Branded transactional emails. Email clients support a narrow slice of
+// HTML/CSS, so the layout uses nested tables, inline styles and web-safe
+// fonts (Georgia stands in for the site's display serif). Every value that
+// came from a visitor is escaped. Each email also has a plain-text version.
+
 import { BUSINESS_INBOX } from "@/lib/email/inbox";
+import { EMAIL_LOGO } from "@/lib/email/logo";
+import { CONTACT, SITE_DISPLAY_DOMAIN, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/site";
+import { BUDGET_OPTIONS } from "@/lib/validations/sourcing";
+import { INTEREST_OPTIONS } from "@/lib/validations/sell";
 
 const TEAM_EMAIL = BUSINESS_INBOX;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://edgelineexports.com";
 
-function wrapper(title: string, bodyHtml: string): string {
-  return `
-    <div style="font-family: Arial, Helvetica, sans-serif; background: #0a0a0a; padding: 32px;">
-      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-top: 3px solid #c41e2a;">
-        <div style="padding: 24px 32px;">
-          <img src="${SITE_URL}/logo.png" alt="Edgeline Exports" width="141" height="75" style="display: block; margin: 0 0 16px;" />
-          <h1 style="margin: 0 0 24px; font-size: 22px; color: #0a0a0a;">${title}</h1>
-          ${bodyHtml}
-        </div>
-      </div>
-    </div>
-  `;
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Where "Reply" goes. Defaults to the business inbox (see sendEmail). */
+  replyTo?: string;
 }
 
-function escapeHtml(value: string): string {
-  return value
+// ---------------------------------------------------------------------------
+// Tokens
+// ---------------------------------------------------------------------------
+
+const C = {
+  black: "#0a0a0a",
+  red: "#c41e2a",
+  ink: "#1c1c1c",
+  body: "#3d3d3d",
+  muted: "#6e6e6e",
+  faint: "#9a9a9a",
+  line: "#e9e7e3",
+  paper: "#ffffff",
+  canvas: "#f2f1ee",
+  tint: "#faf9f7",
+};
+const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', Times, serif";
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function e(value: string | number | null | undefined): string {
+  return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -26,92 +52,567 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function detailRows(rows: [string, string | undefined][]): string {
-  return rows
-    .filter(([, value]) => value)
+/** Escaped, with line breaks kept. */
+function multiline(value: string): string {
+  return e(value.trim()).replace(/\r?\n/g, "<br>");
+}
+
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name.trim();
+}
+
+function link(path: string): string {
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+function received(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Moncton",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date());
+}
+
+const optionLabel = (options: readonly { value: string; label: string }[], value?: string) =>
+  options.find((o) => o.value === value)?.label ?? value;
+
+// ---------------------------------------------------------------------------
+// Building blocks
+// ---------------------------------------------------------------------------
+
+function eyebrow(text: string): string {
+  return `<p style="margin:0 0 12px;font-family:${SANS};font-size:11px;line-height:16px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:${C.red};">${e(text)}</p>`;
+}
+
+function heading(text: string): string {
+  return `<h1 class="h1" style="margin:0 0 16px;font-family:${SERIF};font-size:30px;line-height:36px;font-weight:700;color:${C.ink};">${e(text)}</h1>`;
+}
+
+function paragraph(html: string, extra = ""): string {
+  return `<p style="margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:24px;color:${C.body};${extra}">${html}</p>`;
+}
+
+function spacer(height: number): string {
+  return `<div style="height:${height}px;line-height:${height}px;font-size:1px;">&nbsp;</div>`;
+}
+
+function sectionLabel(text: string): string {
+  return `<p style="margin:0 0 12px;font-family:${SANS};font-size:11px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.faint};">${e(text)}</p>`;
+}
+
+function button(label: string, href: string, variant: "solid" | "outline" = "solid"): string {
+  const solid = variant === "solid";
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>
+    <td bgcolor="${solid ? C.red : C.paper}" style="background:${solid ? C.red : C.paper};border:1px solid ${solid ? C.red : C.ink};border-radius:2px;">
+      <a href="${e(href)}" target="_blank" style="display:inline-block;padding:14px 24px;white-space:nowrap;font-family:${SANS};font-size:12px;line-height:16px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;text-decoration:none;color:${solid ? "#ffffff" : C.ink};">${e(label)}</a>
+    </td></tr></table>`;
+}
+
+/** Buttons side by side on desktop, stacked on phones. */
+function buttonRow(buttons: string[]): string {
+  if (buttons.length === 0) return "";
+  const cells = buttons
+    .map((b, i) => `<td class="stack" valign="top" style="padding:0 ${i < buttons.length - 1 ? 10 : 0}px 10px 0;">${b}</td>`)
+    .join("");
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table>`;
+}
+
+function vehicleCard({
+  label,
+  title,
+  price,
+  image,
+  href,
+}: {
+  label: string;
+  title: string;
+  price: string;
+  image?: string | null;
+  href: string;
+}): string {
+  const photo = image
+    ? `<tr><td style="padding:0;"><a href="${e(href)}" target="_blank"><img src="${e(image)}" width="518" alt="${e(title)}" style="display:block;width:100%;max-width:518px;height:auto;border:0;"></a></td></tr>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.line};border-collapse:separate;">
+    ${photo}
+    <tr><td style="padding:20px 22px;background:${C.tint};">
+      <p style="margin:0 0 6px;font-family:${SANS};font-size:10px;line-height:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.faint};">${e(label)}</p>
+      <p style="margin:0 0 4px;font-family:${SERIF};font-size:21px;line-height:27px;font-weight:700;color:${C.ink};">${e(title)}</p>
+      <p style="margin:0 0 12px;font-family:${SANS};font-size:17px;line-height:24px;font-weight:700;color:${C.red};">${e(price)}</p>
+      <a href="${e(href)}" target="_blank" style="font-family:${SANS};font-size:12px;line-height:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.ink};text-decoration:none;border-bottom:1px solid ${C.red};padding-bottom:2px;">View listing &rarr;</a>
+    </td></tr>
+  </table>`;
+}
+
+/** Numbered "what happens next" timeline. */
+function steps(items: [string, string][]): string {
+  const rows = items
     .map(
-      ([label, value]) => `
-        <tr>
-          <td style="padding: 6px 12px 6px 0; color: #666; font-size: 13px; white-space: nowrap;">${label}</td>
-          <td style="padding: 6px 0; color: #0a0a0a; font-size: 13px;">${value}</td>
-        </tr>
-      `,
+      ([title, body], i) => `<tr>
+      <td width="40" valign="top" style="padding:0 0 ${i < items.length - 1 ? 18 : 0}px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="28" height="28" align="center" valign="middle" bgcolor="${C.black}" style="width:28px;height:28px;border-radius:14px;background:${C.black};font-family:${SANS};font-size:13px;line-height:28px;font-weight:700;color:#ffffff;">${i + 1}</td>
+        </tr></table>
+      </td>
+      <td valign="top" style="padding:3px 0 ${i < items.length - 1 ? 18 : 0}px 4px;">
+        <p style="margin:0 0 2px;font-family:${SANS};font-size:15px;line-height:22px;font-weight:700;color:${C.ink};">${e(title)}</p>
+        <p style="margin:0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.muted};">${e(body)}</p>
+      </td>
+    </tr>`,
     )
     .join("");
+  return `${sectionLabel("What happens next")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`;
 }
 
-// Checkmark badge used on client-facing "confirmed" emails, echoing the
-// success state of the on-site Inquire/Report modals.
-function confirmedBadge(): string {
-  return `
-    <table role="presentation" style="margin: 0 0 20px;">
-      <tr>
-        <td
-          style="width: 44px; height: 44px; border: 2px solid #c41e2a; border-radius: 50%; text-align: center; vertical-align: middle; font-size: 20px; line-height: 40px; color: #c41e2a; font-weight: bold;"
-        >
-          &#10003;
-        </td>
-      </tr>
-    </table>
-  `;
+/** Label/value rows. Values are escaped here; pass raw strings. */
+function details(rows: [string, string | null | undefined, string?][]): string {
+  const visible = rows.filter(([, value]) => value && String(value).trim());
+  const body = visible
+    .map(
+      ([label, value, href], i) => `<tr>
+      <td class="stack" width="34%" valign="top" style="padding:12px 16px 12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-family:${SANS};font-size:11px;line-height:18px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.faint};">${e(label)}</td>
+      <td class="stack" valign="top" style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-family:${SANS};font-size:15px;line-height:22px;color:${C.ink};word-break:break-word;">${
+        href ? `<a href="${e(href)}" style="color:${C.ink};text-decoration:underline;">${multiline(String(value))}</a>` : multiline(String(value))
+      }</td>
+    </tr>`,
+    )
+    .join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${body}</table>`;
 }
 
-function vehicleSummaryBox(vehicleLabel: string, vehiclePrice: string): string {
-  return `
-    <table role="presentation" style="width: 100%; border: 1px solid #e5e5e5; margin: 4px 0 20px;">
-      <tr>
-        <td style="padding: 16px 20px;">
-          <p style="margin: 0; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #999;">
-            Vehicle
-          </p>
-          <p style="margin: 6px 0 0; font-size: 16px; color: #0a0a0a; font-weight: bold;">${vehicleLabel}</p>
-          <p style="margin: 4px 0 0; font-size: 18px; color: #c41e2a; font-weight: bold;">${vehiclePrice}</p>
-        </td>
-      </tr>
-    </table>
-  `;
+function quote(label: string, text: string): string {
+  return `${sectionLabel(label)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td style="padding:16px 20px;background:${C.tint};border-left:3px solid ${C.red};font-family:${SANS};font-size:15px;line-height:24px;color:${C.ink};">${multiline(text)}</td>
+  </tr></table>`;
 }
 
-function ctaButton(label: string, href: string): string {
-  return `
-    <table role="presentation" style="margin: 24px 0 4px;">
-      <tr>
-        <td style="background: #c41e2a;">
-          <a
-            href="${href}"
-            style="display: inline-block; padding: 12px 28px; color: #ffffff; font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; text-decoration: none; font-weight: bold;"
-          >
-            ${label}
-          </a>
-        </td>
-      </tr>
-    </table>
-  `;
+function referenceBlock(reference: string, note = "Quote this if you contact us about this request."): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td style="padding:14px 18px;border:1px dashed #d6d3cd;">
+      <span style="font-family:${SANS};font-size:11px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.faint};">Reference</span>
+      <span style="white-space:nowrap;font-family:'Courier New',Courier,monospace;font-size:16px;line-height:20px;font-weight:700;letter-spacing:1px;color:${C.ink};padding-left:10px;">${e(reference)}</span>
+      <p style="margin:4px 0 0;font-family:${SANS};font-size:12px;line-height:18px;color:${C.faint};">${e(note)}</p>
+    </td>
+  </tr></table>`;
 }
 
-export function sourcingClientEmail({
+/** Contact strip for customer emails. */
+function helpStrip(): string {
+  const phones = CONTACT.phones
+    .map((p) => `<a href="${telHref(p)}" style="color:${C.ink};text-decoration:none;font-weight:700;">${e(p)}</a>`)
+    .join(` <span style="color:${C.faint};">&middot;</span> `);
+  return `<tr><td class="px" style="padding:24px 48px;background:${C.tint};border-top:1px solid ${C.line};">
+    <p style="margin:0 0 4px;font-family:${SANS};font-size:14px;line-height:21px;font-weight:700;color:${C.ink};">Questions in the meantime?</p>
+    <p style="margin:0;font-family:${SANS};font-size:14px;line-height:22px;color:${C.muted};">Just reply to this email, or call ${phones}.</p>
+  </td></tr>`;
+}
+
+function layout({
+  title,
+  preheader,
+  content,
+  audience,
+}: {
+  title: string;
+  preheader: string;
+  content: string;
+  /** client: confirmations (with help strip) · team: notifications · personal: a written message */
+  audience: "client" | "team" | "personal";
+}): string {
+  const instagram = SOCIAL.instagram
+    ? ` &nbsp;&middot;&nbsp; <a href="${e(SOCIAL.instagram)}" style="color:#bdbdbd;text-decoration:none;">Instagram</a>`
+    : "";
+  const footerNote = {
+    client: `You're receiving this because you contacted ${SITE_NAME} through ${e(SITE_DISPLAY_DOMAIN)}.`,
+    team: `Sent automatically by ${e(SITE_DISPLAY_DOMAIN)}. Reply to answer the customer directly.`,
+    personal: `Sent by ${SITE_NAME}. Reply to this email to reach us directly.`,
+  }[audience];
+  // Invisible filler after the preheader stops clients pulling body text into the preview.
+  const filler = "&#8199;&#65279;&#847; ".repeat(40);
+
+  return `<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>${e(title)}</title>
+<style>
+  body { margin:0; padding:0; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table { border-collapse:collapse; }
+  img { -ms-interpolation-mode:bicubic; }
+  a { color:${C.ink}; }
+  @media only screen and (max-width:620px) {
+    .container { width:100% !important; }
+    .px { padding-left:24px !important; padding-right:24px !important; }
+    .h1 { font-size:25px !important; line-height:31px !important; }
+    .stack { display:block !important; width:100% !important; box-sizing:border-box; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:${C.canvas};">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${C.canvas};">${e(preheader)}${filler}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};">
+<tr><td align="center" style="padding:32px 12px;">
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+    <tr><td class="px" bgcolor="${C.black}" style="background:${C.black};padding:30px 48px 28px;">
+      <a href="${e(SITE_URL)}" target="_blank" style="text-decoration:none;"><img src="cid:${EMAIL_LOGO.contentId}" width="${EMAIL_LOGO.width}" height="${EMAIL_LOGO.height}" alt="${SITE_NAME}" style="display:block;border:0;width:${EMAIL_LOGO.width}px;height:${EMAIL_LOGO.height}px;color:#ffffff;font-family:${SANS};font-size:20px;font-weight:700;"></a>
+    </td></tr>
+    <tr><td height="4" bgcolor="${C.red}" style="background:${C.red};height:4px;line-height:4px;font-size:1px;">&nbsp;</td></tr>
+    <tr><td class="px" bgcolor="${C.paper}" style="background:${C.paper};padding:44px 48px 40px;">
+      ${content}
+    </td></tr>
+    ${audience === "client" ? helpStrip() : ""}
+    <tr><td class="px" bgcolor="${C.black}" style="background:${C.black};padding:28px 48px;">
+      <p style="margin:0 0 4px;font-family:${SERIF};font-size:16px;line-height:22px;font-style:italic;color:#ffffff;">Driven by <span style="color:${C.red};">Value.</span></p>
+      <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;line-height:18px;color:#bdbdbd;">Performance &amp; luxury vehicles &middot; Serving Canada &amp; the United States</p>
+      <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;line-height:18px;color:#bdbdbd;">
+        <a href="${e(SITE_URL)}" style="color:#bdbdbd;text-decoration:none;">${e(SITE_DISPLAY_DOMAIN)}</a> &nbsp;&middot;&nbsp;
+        <a href="mailto:${e(CONTACT.email)}" style="color:#bdbdbd;text-decoration:none;">${e(CONTACT.email)}</a>${instagram}
+      </p>
+      <p style="margin:0;font-family:${SANS};font-size:11px;line-height:16px;color:#8a8a8a;">${footerNote}</p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+// ---------------------------------------------------------------------------
+// Plain-text versions
+// ---------------------------------------------------------------------------
+
+function textEmail(parts: (string | false | null | undefined)[]): string {
+  const signature = [
+    "—",
+    `${SITE_NAME} · Driven by Value.`,
+    `${SITE_URL} · ${CONTACT.email} · ${CONTACT.phones.join(" / ")}`,
+  ].join("\n");
+  return [...parts.filter(Boolean), signature].join("\n\n");
+}
+
+function textRows(rows: [string, string | null | undefined, string?][]): string {
+  return rows
+    .filter(([, value]) => value && String(value).trim())
+    .map(([label, value]) => `${label}: ${String(value).trim()}`)
+    .join("\n");
+}
+
+function textSteps(items: [string, string][]): string {
+  return ["What happens next:", ...items.map(([t, b], i) => `${i + 1}. ${t} — ${b}`)].join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// Shared team (business inbox) notification
+// ---------------------------------------------------------------------------
+
+function teamActions({ name, email, phone, subject, leadId }: { name: string; email: string; phone?: string; subject: string; leadId?: string }) {
+  const first = firstName(name);
+  return buttonRow([
+    button(`Reply to ${first}`, `mailto:${email}?subject=${encodeURIComponent(`Re: ${subject}`)}`),
+    phone ? button("Call", telHref(phone), "outline") : "",
+    button("Open lead", link(leadId ? `/admin/leads/${leadId}` : "/admin/leads"), "outline"),
+  ].filter(Boolean));
+}
+
+function teamMeta(reference?: string): string {
+  return `<p style="margin:0 0 24px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">Received ${e(received())}${
+    reference ? ` &nbsp;&middot;&nbsp; <span style="white-space:nowrap;font-family:'Courier New',Courier,monospace;color:${C.ink};font-weight:700;">${e(reference)}</span>` : ""
+  }</p>`;
+}
+
+// ---------------------------------------------------------------------------
+// Vehicle inquiry
+// ---------------------------------------------------------------------------
+
+interface VehicleFields {
+  vehicleLabel: string;
+  vehiclePrice: string;
+  vehicleSlug: string;
+  vehicleImage?: string | null;
+}
+
+export function inquiryClientEmail({
   name,
   email,
+  phone,
+  notes,
+  vehicleLabel,
+  vehiclePrice,
+  vehicleSlug,
+  vehicleImage,
   reference,
 }: {
   name: string;
   email: string;
+  phone?: string;
+  notes?: string;
   reference: string;
-}) {
+} & VehicleFields): EmailMessage {
+  const first = firstName(name);
+  const href = link(`/inventory/${vehicleSlug}`);
+  const next: [string, string][] = [
+    ["We check the car for you", "Availability, history and anything specific you asked about."],
+    [phone ? "We call or email within 24 hours" : "We email you within 24 hours", "A real person, not an autoresponder, with answers and next steps."],
+    ["You decide, no pressure", "Inspection report, financing, trade-in and door-to-door delivery when you're ready."],
+  ];
   return {
     to: email,
-    subject: "We've got your sourcing request — Edgeline Exports",
-    html: wrapper(
-      "Request Received",
-      `
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">Hi ${name},</p>
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">
-          Thanks for telling us what you're after. Our team is reviewing your request
-          and will be in touch within 24 hours with options.
-        </p>
-        <p style="color: #666; font-size: 13px;">Reference: <strong>${reference}</strong></p>
-      `,
-    ),
+    subject: `Your inquiry on the ${vehicleLabel} is confirmed`,
+    html: layout({
+      title: "Inquiry confirmed",
+      preheader: `Thanks ${first}, we'll be in touch about the ${vehicleLabel} within 24 hours.`,
+      audience: "client",
+      content: [
+        eyebrow("Inquiry confirmed"),
+        heading(`Thanks, ${first}. We're on it.`),
+        paragraph(`Your inquiry on the <strong style="color:${C.ink};">${e(vehicleLabel)}</strong> has reached our team. Here's what you sent us and what happens next.`),
+        spacer(8),
+        vehicleCard({ label: "Your vehicle", title: vehicleLabel, price: vehiclePrice, image: vehicleImage, href }),
+        spacer(36),
+        steps(next),
+        spacer(32),
+        sectionLabel("Your details"),
+        details([
+          ["Name", name],
+          ["Email", email],
+          ["Phone", phone],
+          ["Notes", notes],
+        ]),
+        spacer(28),
+        referenceBlock(reference),
+        spacer(32),
+        button("View the listing", href),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Hi ${first},`,
+      `Thanks for your inquiry on the ${vehicleLabel} (${vehiclePrice}). Our team will be in touch within 24 hours.`,
+      textSteps(next),
+      textRows([["Name", name], ["Email", email], ["Phone", phone], ["Notes", notes]]),
+      `Reference: ${reference}`,
+      `View the listing: ${href}`,
+    ]),
+  };
+}
+
+export function inquiryTeamEmail({
+  name,
+  email,
+  phone,
+  notes,
+  vehicleLabel,
+  vehiclePrice,
+  vehicleSlug,
+  vehicleImage,
+  reference,
+  leadId,
+}: {
+  name: string;
+  email: string;
+  phone?: string;
+  notes?: string;
+  reference: string;
+  leadId?: string;
+} & VehicleFields): EmailMessage {
+  const href = link(`/inventory/${vehicleSlug}`);
+  return {
+    to: TEAM_EMAIL,
+    replyTo: email,
+    subject: `New inquiry: ${vehicleLabel} — ${name}`,
+    html: layout({
+      title: "New vehicle inquiry",
+      preheader: `${name}${phone ? ` (${phone})` : ""} is interested in the ${vehicleLabel}.`,
+      audience: "team",
+      content: [
+        eyebrow("New lead · Vehicle inquiry"),
+        heading(`${name} is interested in the ${vehicleLabel}`),
+        teamMeta(reference),
+        teamActions({ name, email, phone, subject: `Your inquiry on the ${vehicleLabel}`, leadId }),
+        spacer(28),
+        sectionLabel("Customer"),
+        details([
+          ["Name", name],
+          ["Email", email, `mailto:${email}`],
+          ["Phone", phone, phone ? telHref(phone) : undefined],
+        ]),
+        notes ? spacer(24) + quote("Their message", notes) : "",
+        spacer(32),
+        vehicleCard({ label: "Vehicle", title: vehicleLabel, price: vehiclePrice, image: vehicleImage, href }),
+      ].join(""),
+    }),
+    text: textEmail([
+      `New inquiry: ${name} is interested in the ${vehicleLabel} (${vehiclePrice}).`,
+      textRows([["Name", name], ["Email", email], ["Phone", phone], ["Message", notes], ["Listing", href], ["Reference", reference]]),
+      `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
+    ]),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Inspection report request
+// ---------------------------------------------------------------------------
+
+export function reportRequestClientEmail({
+  name,
+  email,
+  phone,
+  vehicleLabel,
+  vehiclePrice,
+  vehicleSlug,
+  vehicleImage,
+  reference,
+}: {
+  name: string;
+  email: string;
+  phone?: string;
+  reference: string;
+} & VehicleFields): EmailMessage {
+  const first = firstName(name);
+  const href = link(`/inventory/${vehicleSlug}`);
+  const next: [string, string][] = [
+    ["We pull the full history", "Title, accident and service records for this car."],
+    ["Your report arrives within 24 hours", "Sent to this email address, with the inspection findings."],
+    ["Ask us anything", "We'll walk you through the report and answer every question."],
+  ];
+  return {
+    to: email,
+    subject: `Your report request for the ${vehicleLabel} is confirmed`,
+    html: layout({
+      title: "Report request confirmed",
+      preheader: `Your inspection report for the ${vehicleLabel} is on its way within 24 hours.`,
+      audience: "client",
+      content: [
+        eyebrow("Report request confirmed"),
+        heading(`Your report is on its way, ${first}.`),
+        paragraph(`We're preparing the inspection and history report for the <strong style="color:${C.ink};">${e(vehicleLabel)}</strong>. Expect it in your inbox within 24 hours.`),
+        spacer(8),
+        vehicleCard({ label: "Report for", title: vehicleLabel, price: vehiclePrice, image: vehicleImage, href }),
+        spacer(36),
+        steps(next),
+        spacer(32),
+        sectionLabel("Your details"),
+        details([
+          ["Name", name],
+          ["Email", email],
+          ["Phone", phone],
+        ]),
+        spacer(28),
+        referenceBlock(reference),
+        spacer(32),
+        button("View the listing", href),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Hi ${first},`,
+      `We're preparing the inspection and history report for the ${vehicleLabel}. Expect it within 24 hours.`,
+      textSteps(next),
+      textRows([["Name", name], ["Email", email], ["Phone", phone]]),
+      `Reference: ${reference}`,
+      `View the listing: ${href}`,
+    ]),
+  };
+}
+
+export function reportRequestTeamEmail({
+  name,
+  email,
+  phone,
+  vehicleLabel,
+  vehiclePrice,
+  vehicleSlug,
+  vehicleImage,
+  reference,
+  leadId,
+}: {
+  name: string;
+  email: string;
+  phone?: string;
+  reference: string;
+  leadId?: string;
+} & VehicleFields): EmailMessage {
+  const href = link(`/inventory/${vehicleSlug}`);
+  return {
+    to: TEAM_EMAIL,
+    replyTo: email,
+    subject: `Report request: ${vehicleLabel} — ${name}`,
+    html: layout({
+      title: "New inspection report request",
+      preheader: `${name} wants the inspection report for the ${vehicleLabel}. Promised within 24 hours.`,
+      audience: "team",
+      content: [
+        eyebrow("New lead · Report request"),
+        heading(`${name} wants the report for the ${vehicleLabel}`),
+        teamMeta(reference),
+        paragraph(`The customer was told to expect the report <strong style="color:${C.ink};">within 24 hours</strong>.`),
+        teamActions({ name, email, phone, subject: `Inspection report: ${vehicleLabel}`, leadId }),
+        spacer(28),
+        sectionLabel("Customer"),
+        details([
+          ["Name", name],
+          ["Email", email, `mailto:${email}`],
+          ["Phone", phone, phone ? telHref(phone) : undefined],
+        ]),
+        spacer(32),
+        vehicleCard({ label: "Vehicle", title: vehicleLabel, price: vehiclePrice, image: vehicleImage, href }),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Report request: ${name} wants the inspection report for the ${vehicleLabel} (promised within 24 hours).`,
+      textRows([["Name", name], ["Email", email], ["Phone", phone], ["Listing", href], ["Reference", reference]]),
+      `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
+    ]),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Sourcing ("We find it")
+// ---------------------------------------------------------------------------
+
+export function sourcingClientEmail({ name, email, reference }: { name: string; email: string; reference: string }): EmailMessage {
+  const first = firstName(name);
+  const next: [string, string][] = [
+    ["We review your wish list", "Spec, budget, colour and must-haves."],
+    ["We search our network", "Dealers, auctions and private sellers across Canada and the US."],
+    ["You get options within 24 hours", "Verified cars with history, pricing and delivery to your door."],
+  ];
+  return {
+    to: email,
+    subject: "We're on the hunt for your next car",
+    html: layout({
+      title: "Sourcing request received",
+      preheader: `Thanks ${first}, we'll come back with options within 24 hours.`,
+      audience: "client",
+      content: [
+        eyebrow("Sourcing request received"),
+        heading(`We're on the hunt, ${first}.`),
+        paragraph("Thanks for telling us what you're after. Our team is already working through your request, and you'll hear from us with options within 24 hours."),
+        spacer(16),
+        steps(next),
+        spacer(32),
+        referenceBlock(reference),
+        spacer(32),
+        button("Browse current inventory", link("/inventory")),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Hi ${first},`,
+      "Thanks for telling us what you're after. You'll hear from us with options within 24 hours.",
+      textSteps(next),
+      `Reference: ${reference}`,
+      `Browse current inventory: ${link("/inventory")}`,
+    ]),
   };
 }
 
@@ -129,6 +630,7 @@ export function sourcingTeamEmail({
   mileage,
   options,
   notes,
+  leadId,
 }: {
   name: string;
   email: string;
@@ -143,58 +645,93 @@ export function sourcingTeamEmail({
   mileage?: string;
   options?: string;
   notes?: string;
-}) {
+  leadId?: string;
+}): EmailMessage {
+  const wanted = [make, model].filter(Boolean).join(" ");
+  const budgetLabel = optionLabel(BUDGET_OPTIONS, budget);
   return {
     to: TEAM_EMAIL,
-    subject: `New sourcing request — ${make} ${model ?? ""} (${reference})`,
-    html: wrapper(
-      "New Sourcing Request",
-      `
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Phone", phone],
-            ["Location", location],
-            ["Make", make],
-            ["Model", model],
-            ["Year Range", yearRange],
-            ["Budget", budget],
-            ["Color", color],
-            ["Mileage", mileage],
-            ["Options", options],
-            ["Notes", notes],
-            ["Reference", reference],
-          ])}
-        </table>
-      `,
-    ),
+    replyTo: email,
+    subject: `Sourcing request: ${wanted} — ${name}`,
+    html: layout({
+      title: "New sourcing request",
+      preheader: `${name} wants you to find a ${wanted}${budgetLabel ? ` (${budgetLabel})` : ""}.`,
+      audience: "team",
+      content: [
+        eyebrow("New lead · Sourcing request"),
+        heading(`${name} wants you to find a ${wanted}`),
+        teamMeta(reference),
+        teamActions({ name, email, phone, subject: `Your ${wanted} search`, leadId }),
+        spacer(28),
+        sectionLabel("Wish list"),
+        details([
+          ["Make", make],
+          ["Model", model],
+          ["Years", yearRange],
+          ["Budget", budgetLabel],
+          ["Colour", color],
+          ["Mileage", mileage],
+          ["Options", options],
+        ]),
+        notes ? spacer(24) + quote("Their notes", notes) : "",
+        spacer(28),
+        sectionLabel("Customer"),
+        details([
+          ["Name", name],
+          ["Email", email, `mailto:${email}`],
+          ["Phone", phone, phone ? telHref(phone) : undefined],
+          ["Location", location],
+        ]),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Sourcing request: ${name} wants a ${wanted}.`,
+      textRows([
+        ["Make", make], ["Model", model], ["Years", yearRange], ["Budget", budgetLabel], ["Colour", color],
+        ["Mileage", mileage], ["Options", options], ["Notes", notes],
+      ]),
+      textRows([["Name", name], ["Email", email], ["Phone", phone], ["Location", location], ["Reference", reference]]),
+      `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
+    ]),
   };
 }
 
-export function sellClientEmail({
-  name,
-  email,
-  reference,
-}: {
-  name: string;
-  email: string;
-  reference: string;
-}) {
+// ---------------------------------------------------------------------------
+// Sell your car
+// ---------------------------------------------------------------------------
+
+export function sellClientEmail({ name, email, reference }: { name: string; email: string; reference: string }): EmailMessage {
+  const first = firstName(name);
+  const next: [string, string][] = [
+    ["We review your car's details", "Market data, condition and comparable sales."],
+    ["You get a number within 24 hours", "A purchase offer, a consignment plan, or both."],
+    ["Inspection, paperwork, payment", "We handle the details and pay promptly once it's agreed."],
+  ];
   return {
     to: email,
-    subject: "We've got your car details — Edgeline Exports",
-    html: wrapper(
-      "Details Received",
-      `
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">Hi ${name},</p>
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">
-          Thanks for sharing your car's details. We'll be in touch within 24 hours
-          with a purchase offer or consignment plan.
-        </p>
-        <p style="color: #666; font-size: 13px;">Reference: <strong>${reference}</strong></p>
-      `,
-    ),
+    subject: "We've got your car's details",
+    html: layout({
+      title: "Car details received",
+      preheader: `Thanks ${first}, expect an offer or consignment plan within 24 hours.`,
+      audience: "client",
+      content: [
+        eyebrow("Details received"),
+        heading(`Thanks, ${first}. Let's get you a great number.`),
+        paragraph("We've received your car's details. Our team will come back within 24 hours with a purchase offer or a consignment plan."),
+        spacer(16),
+        steps(next),
+        spacer(32),
+        referenceBlock(reference),
+        spacer(32),
+        button("How selling to us works", link("/sell-your-car")),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Hi ${first},`,
+      "We've received your car's details. Expect a purchase offer or consignment plan within 24 hours.",
+      textSteps(next),
+      `Reference: ${reference}`,
+    ]),
   };
 }
 
@@ -205,8 +742,9 @@ export function sellTeamEmail({
   year,
   mileage,
   interest,
-  details,
+  details: carDetails,
   reference,
+  leadId,
 }: {
   name: string;
   email: string;
@@ -216,43 +754,86 @@ export function sellTeamEmail({
   interest: string;
   details?: string;
   reference: string;
-}) {
+  leadId?: string;
+}): EmailMessage {
+  const car = [year, makeModel].filter(Boolean).join(" ");
+  const interestLabel = optionLabel(INTEREST_OPTIONS, interest);
   return {
     to: TEAM_EMAIL,
-    subject: `New sell request — ${makeModel} (${reference})`,
-    html: wrapper(
-      "New Sell Request",
-      `
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Make/Model", makeModel],
-            ["Year", year],
-            ["Mileage", mileage],
-            ["Interest", interest],
-            ["Details", details],
-            ["Reference", reference],
-          ])}
-        </table>
-      `,
-    ),
+    replyTo: email,
+    subject: `Sell request: ${car} — ${name}`,
+    html: layout({
+      title: "New sell request",
+      preheader: `${name} wants to sell a ${car}${interestLabel ? ` (${interestLabel})` : ""}. Offer promised within 24 hours.`,
+      audience: "team",
+      content: [
+        eyebrow("New lead · Sell request"),
+        heading(`${name} wants to sell a ${car}`),
+        teamMeta(reference),
+        teamActions({ name, email, subject: `Your ${car}`, leadId }),
+        spacer(28),
+        sectionLabel("The car"),
+        details([
+          ["Make & model", makeModel],
+          ["Year", year],
+          ["Mileage", mileage],
+          ["Interested in", interestLabel],
+        ]),
+        carDetails ? spacer(24) + quote("Condition & details", carDetails) : "",
+        spacer(28),
+        sectionLabel("Customer"),
+        details([
+          ["Name", name],
+          ["Email", email, `mailto:${email}`],
+        ]),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Sell request: ${name} wants to sell a ${car}.`,
+      textRows([["Make & model", makeModel], ["Year", year], ["Mileage", mileage], ["Interested in", interestLabel], ["Details", carDetails]]),
+      textRows([["Name", name], ["Email", email], ["Reference", reference]]),
+      `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
+    ]),
   };
 }
 
-export function contactClientEmail({ name, email }: { name: string; email: string }) {
+// ---------------------------------------------------------------------------
+// Contact form
+// ---------------------------------------------------------------------------
+
+export function contactClientEmail({
+  name,
+  email,
+  subject,
+  message,
+}: {
+  name: string;
+  email: string;
+  subject?: string;
+  message?: string;
+}): EmailMessage {
+  const first = firstName(name);
   return {
     to: email,
-    subject: "We've got your message — Edgeline Exports",
-    html: wrapper(
-      "Message Received",
-      `
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">Hi ${name},</p>
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">
-          Thanks for reaching out. We typically respond within one business day.
-        </p>
-      `,
-    ),
+    subject: "We've got your message",
+    html: layout({
+      title: "Message received",
+      preheader: `Thanks ${first}, we usually reply within one business day.`,
+      audience: "client",
+      content: [
+        eyebrow("Message received"),
+        heading(`Thanks for reaching out, ${first}.`),
+        paragraph("Your message is with our team. We usually reply within one business day, often much sooner."),
+        message ? spacer(12) + quote(subject ? `Your message · ${subject}` : "Your message", message) : "",
+        spacer(32),
+        button("Browse current inventory", link("/inventory")),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Hi ${first},`,
+      "Your message is with our team. We usually reply within one business day.",
+      message && `Your message${subject ? ` (${subject})` : ""}:\n${message.trim()}`,
+    ]),
   };
 }
 
@@ -261,223 +842,74 @@ export function contactTeamEmail({
   email,
   subject,
   message,
+  reference,
 }: {
   name: string;
   email: string;
   subject: string;
   message: string;
-}) {
+  reference?: string;
+}): EmailMessage {
   return {
     to: TEAM_EMAIL,
-    subject: `New contact form message — ${subject}`,
-    html: wrapper(
-      "New Contact Message",
-      `
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Subject", subject],
-            ["Message", message],
-          ])}
-        </table>
-      `,
-    ),
+    replyTo: email,
+    subject: `New message: ${subject} — ${name}`,
+    html: layout({
+      title: "New contact message",
+      preheader: `${name}: ${message.slice(0, 120)}`,
+      audience: "team",
+      content: [
+        eyebrow(`New message · ${subject}`),
+        heading(`${name} sent you a message`),
+        teamMeta(reference),
+        quote("Message", message),
+        spacer(28),
+        buttonRow([button(`Reply to ${firstName(name)}`, `mailto:${email}?subject=${encodeURIComponent(`Re: ${subject}`)}`)]),
+        spacer(20),
+        sectionLabel("From"),
+        details([
+          ["Name", name],
+          ["Email", email, `mailto:${email}`],
+          ["Topic", subject],
+        ]),
+      ].join(""),
+    }),
+    text: textEmail([
+      `New message from ${name} (${email}) · ${subject}`,
+      message.trim(),
+      reference && `Reference: ${reference}`,
+    ]),
   };
 }
 
-export function inquiryClientEmail({
-  name,
-  email,
-  phone,
-  notes,
-  vehicleLabel,
-  vehiclePrice,
-  vehicleSlug,
-  reference,
-}: {
-  name: string;
-  email: string;
-  phone?: string;
-  notes?: string;
-  vehicleLabel: string;
-  vehiclePrice: string;
-  vehicleSlug: string;
-  reference: string;
-}) {
-  return {
-    to: email,
-    subject: `Your inquiry on the ${vehicleLabel} is confirmed — Edgeline Exports`,
-    html: wrapper(
-      "Inquiry Confirmed",
-      `
-        ${confirmedBadge()}
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">Hi ${name},</p>
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">
-          Your inquiry on the ${vehicleLabel} has been confirmed. Our team will reach out within
-          24 hours — here's a copy of what you submitted.
-        </p>
-        ${vehicleSummaryBox(vehicleLabel, vehiclePrice)}
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Phone", phone],
-            ["Notes", notes],
-            ["Reference", reference],
-          ])}
-        </table>
-        ${ctaButton("View This Vehicle", `${SITE_URL}/inventory/${vehicleSlug}`)}
-      `,
-    ),
-  };
-}
+// ---------------------------------------------------------------------------
+// One-off email written in the dashboard
+// ---------------------------------------------------------------------------
 
-export function reportRequestClientEmail({
-  name,
-  email,
-  phone,
-  vehicleLabel,
-  vehiclePrice,
-  vehicleSlug,
-  reference,
-}: {
-  name: string;
-  email: string;
-  phone?: string;
-  vehicleLabel: string;
-  vehiclePrice: string;
-  vehicleSlug: string;
-  reference: string;
-}) {
-  return {
-    to: email,
-    subject: `Your report request for the ${vehicleLabel} is confirmed — Edgeline Exports`,
-    html: wrapper(
-      "Report Request Confirmed",
-      `
-        ${confirmedBadge()}
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">Hi ${name},</p>
-        <p style="color: #333; font-size: 14px; line-height: 1.6;">
-          Your request for an inspection report on the ${vehicleLabel} has been confirmed. Our
-          team will send it over within 24 hours — here's a copy of what you submitted.
-        </p>
-        ${vehicleSummaryBox(vehicleLabel, vehiclePrice)}
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Phone", phone],
-            ["Reference", reference],
-          ])}
-        </table>
-        ${ctaButton("View This Vehicle", `${SITE_URL}/inventory/${vehicleSlug}`)}
-      `,
-    ),
-  };
-}
-
-export function reportRequestTeamEmail({
-  name,
-  email,
-  phone,
-  vehicleLabel,
-  vehiclePrice,
-  vehicleSlug,
-  reference,
-}: {
-  name: string;
-  email: string;
-  phone?: string;
-  vehicleLabel: string;
-  vehiclePrice: string;
-  vehicleSlug: string;
-  reference: string;
-}) {
-  return {
-    to: TEAM_EMAIL,
-    subject: `New report request — ${vehicleLabel} (${reference})`,
-    html: wrapper(
-      "New Inspection Report Request",
-      `
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Phone", phone],
-            ["Vehicle", vehicleLabel],
-            ["Price", vehiclePrice],
-            ["Listing", vehicleSlug],
-            ["Reference", reference],
-          ])}
-        </table>
-      `,
-    ),
-  };
-}
-
-export function inquiryTeamEmail({
-  name,
-  email,
-  phone,
-  vehicleLabel,
-  vehiclePrice,
-  vehicleSlug,
-  notes,
-  reference,
-}: {
-  name: string;
-  email: string;
-  phone?: string;
-  vehicleLabel: string;
-  vehiclePrice: string;
-  vehicleSlug: string;
-  notes?: string;
-  reference: string;
-}) {
-  return {
-    to: TEAM_EMAIL,
-    subject: `New inquiry — ${vehicleLabel} (${reference})`,
-    html: wrapper(
-      "New Vehicle Inquiry",
-      `
-        <table style="border-collapse: collapse; width: 100%;">
-          ${detailRows([
-            ["Name", name],
-            ["Email", email],
-            ["Phone", phone],
-            ["Vehicle", vehicleLabel],
-            ["Price", vehiclePrice],
-            ["Listing", vehicleSlug],
-            ["Notes", notes],
-            ["Reference", reference],
-          ])}
-        </table>
-      `,
-    ),
-  };
-}
-
-// A one-off branded email the admin writes and sends to a client from the
-// dashboard — free text, so it's escaped and line breaks are preserved
-// rather than parsed as HTML.
-export function customAdminEmail({
-  to,
-  subject,
-  message,
-}: {
-  to: string;
-  subject: string;
-  message: string;
-}) {
+// Free text from the admin: escaped, with paragraphs and line breaks kept.
+export function customAdminEmail({ to, subject, message }: { to: string; subject: string; message: string }): EmailMessage {
+  const paragraphs = message
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => paragraph(multiline(block), "margin:0 0 18px;font-size:16px;line-height:26px;color:#2a2a2a;"))
+    .join("");
+  const phones = CONTACT.phones.map((p) => `<a href="${telHref(p)}" style="color:${C.muted};text-decoration:none;">${e(p)}</a>`).join(" &middot; ");
   return {
     to,
     subject,
-    html: wrapper(
-      subject,
-      `
-        <div style="color: #333; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(message)}</div>
-      `,
-    ),
+    html: layout({
+      title: subject,
+      preheader: message.trim().slice(0, 140),
+      audience: "personal",
+      content: [
+        paragraphs,
+        spacer(8),
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:20px;border-top:1px solid ${C.line};">
+          <p style="margin:0 0 2px;font-family:${SERIF};font-size:17px;line-height:24px;font-weight:700;color:${C.ink};">The ${SITE_NAME} team</p>
+          <p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">${phones} &middot; <a href="${e(SITE_URL)}" style="color:${C.muted};text-decoration:none;">${e(SITE_DISPLAY_DOMAIN)}</a></p>
+        </td></tr></table>`,
+      ].join(""),
+    }),
+    text: textEmail([message.trim(), `The ${SITE_NAME} team`]),
   };
 }

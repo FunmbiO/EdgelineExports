@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
     const reference = `EDG-${submission.id.slice(0, 8).toUpperCase()}`;
 
     await Promise.all([
-      sendEmail(contactClientEmail({ name, email })),
-      sendEmail(contactTeamEmail({ name, email, subject: subjectText, message })),
+      sendEmail(contactClientEmail({ name, email, subject: subjectText, message })),
+      sendEmail(contactTeamEmail({ name, email, subject: subjectText, message, reference })),
     ]);
 
     return NextResponse.json({ ok: true, reference });
