@@ -7,16 +7,12 @@ import {
   Rock_Salt,
 } from "next/font/google";
 import "./globals.css";
-import Nav from "@/components/layout/Nav";
-import Footer from "@/components/layout/Footer";
-import JsonLd from "@/components/seo/JsonLd";
-import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
-import BrandIntro, { BRAND_INTRO_BOOT_SCRIPT } from "@/components/loading/BrandIntro";
+import VercelAnalytics from "@/components/analytics/VercelAnalytics";
+import { BRAND_INTRO_BOOT_SCRIPT } from "@/components/loading/BrandIntro";
 import NavigationProgress from "@/components/loading/NavigationProgress";
 import { getTheme } from "@/lib/theme/server";
 import { getLocale } from "@/lib/i18n/server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
-import { organizationJsonLd } from "@/lib/seo/json-ld";
 
 // Primary display face — bold editorial headlines across the site.
 const abrilFatface = Abril_Fatface({
@@ -114,13 +110,9 @@ export default async function RootLayout({
       <body
         className={`${abrilFatface.variable} ${yesevaOne.variable} ${plusJakartaSans.variable} ${barlowCondensed.variable} ${rockSalt.variable} font-body antialiased bg-surface text-surface-foreground`}
       >
-        <BrandIntro />
         <NavigationProgress />
-        <JsonLd data={organizationJsonLd()} />
-        <Nav theme={theme} locale={locale} />
-        <main id="main-content">{children}</main>
-        <Footer />
-        <GoogleAnalytics />
+        {children}
+        <VercelAnalytics />
       </body>
     </html>
   );
