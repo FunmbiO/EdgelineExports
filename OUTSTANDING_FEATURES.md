@@ -7,10 +7,17 @@ verified live, by the sprint they came up in. Updated as each sprint lands.
 
 Implemented and verified locally (build, lint, typecheck, 50 unit tests,
 browser checks with fixture data):
-- [x] Cinematic brand intro (SVG draw + light sweep + logo), once per
-      session, skipped for admin, reduced motion, bots and search referrals;
-      `?intro=1` forces it. Route `loading.tsx` spinners replaced by a slim
+- [x] Cinematic brand intro (~5.5s): a traced Porsche GT3 RS line drawing
+      draws in, fills, catches a red light sweep, then dissolves into the
+      brush-stroke coupe silhouette before the logo resolves. It runs its full
+      length even when the page is already loaded; any tap/key skips it. Once
+      per session, skipped for admin, reduced motion, bots and search
+      referrals; `?intro=1` forces it. The artwork
+      (`public/brand/intro-silhouette.svg`, ~18 KB gzipped) downloads only
+      when the intro plays. Route `loading.tsx` spinners replaced by a slim
       navigation progress bar.
+- [ ] Confirm Edgeline has the rights to the two reference drawings the
+      intro artwork was traced from (they look like stock line art).
 - [x] Technical SEO: per-page metadata/canonicals, vehicle titles by
       status, `Car`/`Offer`/`Organization`/`WebSite`/`BreadcrumbList`/
       `ItemList` JSON-LD, image sitemap, robots, noindex headers for admin/
