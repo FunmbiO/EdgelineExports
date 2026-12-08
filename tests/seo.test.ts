@@ -144,3 +144,10 @@ test("truncateDescription cuts on a word boundary", () => {
   assert.match(out, /…$|\w$/);
   assert.equal(truncateDescription("short", 50), "short");
 });
+
+test("the structured data declares the spaced spelling as the same business", async () => {
+  const { organizationJsonLd, websiteJsonLd } = await import("../lib/seo/json-ld");
+  for (const data of [organizationJsonLd(), websiteJsonLd()]) {
+    assert.ok((data.alternateName as string[]).includes("Edge Line Exports"));
+  }
+});
