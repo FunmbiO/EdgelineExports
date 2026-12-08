@@ -20,6 +20,7 @@ export interface Vehicle {
   slug: string;
   make: string;
   model: string;
+  trim: string | null;
   year: number;
   price: number;
   mileage: number;

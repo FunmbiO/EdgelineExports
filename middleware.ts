@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAllowedAdminEmail } from "@/lib/auth/admin-access";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -34,7 +35,7 @@ export async function middleware(request: NextRequest) {
     const {
       data: { user: sessionUser },
     } = await supabase.auth.getUser();
-    user = sessionUser;
+    user = sessionUser && isAllowedAdminEmail(sessionUser.email) ? sessionUser : null;
   } catch (err) {
     // Fail closed: if Supabase can't be reached, treat as unauthenticated
     // rather than letting admin routes through unchecked.

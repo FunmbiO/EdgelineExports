@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { testimonialInputSchema } from "@/lib/validations/testimonial";
 import { requireAdminUser } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { revalidateTag } from "next/cache";
+import { TESTIMONIALS_CACHE_TAG } from "@/lib/testimonials";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,7 @@ export async function POST(request: NextRequest) {
 
     if (error || !data) throw error ?? new Error("Testimonial insert returned no row");
 
+    revalidateTag(TESTIMONIALS_CACHE_TAG);
     return NextResponse.json({ ok: true, testimonial: data });
   } catch (err) {
     console.error("Testimonial create failed:", err);

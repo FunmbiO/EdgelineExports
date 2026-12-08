@@ -9,18 +9,24 @@ export const vehicleImageSchema = z.object({
   sortOrder: z.number().optional(),
 });
 
+const MAX_SPEC_VALUE = 200;
+
 export const vehicleInputSchema = z.object({
-  make: z.string().min(1, "Make is required"),
-  model: z.string().min(1, "Model is required"),
+  make: z.string().trim().min(1, "Make is required").max(60),
+  model: z.string().trim().min(1, "Model is required").max(80),
+  // null clears a previously saved trim on update.
+  trim: z.string().trim().max(80).nullable().optional(),
   year: z.coerce.number().int().min(1900).max(2100),
   price: z.coerce.number().nonnegative(),
   mileage: z.coerce.number().int().nonnegative(),
-  color: z.string().optional(),
+  color: z.string().trim().max(80).optional(),
   status: vehicleStatusEnum,
-  badge: z.string().optional(),
-  description: z.string().optional(),
-  specs: z.record(z.string(), z.string().optional()).optional(),
-  images: z.array(vehicleImageSchema).optional(),
+  badge: z.string().max(40).optional(),
+  description: z.string().max(5000).optional(),
+  specs: z
+    .record(z.string().max(40), z.string().trim().max(MAX_SPEC_VALUE).optional())
+    .optional(),
+  images: z.array(vehicleImageSchema).max(40).optional(),
 });
 
 export type VehicleInput = z.infer<typeof vehicleInputSchema>;

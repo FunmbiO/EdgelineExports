@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { testimonialInputSchema } from "@/lib/validations/testimonial";
 import { requireAdminUser } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { revalidateTag } from "next/cache";
+import { TESTIMONIALS_CACHE_TAG } from "@/lib/testimonials";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,7 @@ export async function PUT(
 
     if (error || !data) throw error ?? new Error("Testimonial update returned no row");
 
+    revalidateTag(TESTIMONIALS_CACHE_TAG);
     return NextResponse.json({ ok: true, testimonial: data });
   } catch (err) {
     console.error("Testimonial update failed:", err);
@@ -60,6 +63,7 @@ export async function DELETE(
 
     if (error) throw error;
 
+    revalidateTag(TESTIMONIALS_CACHE_TAG);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Testimonial delete failed:", err);

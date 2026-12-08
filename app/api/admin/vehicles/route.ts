@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { vehicleInputSchema } from "@/lib/validations/vehicle";
 import { requireAdminUser } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateUniqueVehicleSlug } from "@/lib/slug";
+import { VEHICLES_CACHE_TAG } from "@/lib/vehicles";
 
 export const dynamic = "force-dynamic";
 
@@ -28,16 +30,18 @@ export async function POST(request: NextRequest) {
       year: parsed.data.year,
       make: parsed.data.make,
       model: parsed.data.model,
+      trim: parsed.data.trim,
     });
 
     const { data, error } = await supabase
       .from("vehicles")
-      .insert({ ...parsed.data, slug })
+      .insert({ ...parsed.data, trim: parsed.data.trim || null, slug })
       .select()
       .single();
 
     if (error || !data) throw error ?? new Error("Vehicle insert returned no row");
 
+    revalidateTag(VEHICLES_CACHE_TAG);
     return NextResponse.json({ ok: true, vehicle: data });
   } catch (err) {
     console.error("Vehicle create failed:", err);
