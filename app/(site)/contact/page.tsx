@@ -22,40 +22,32 @@ export default async function ContactPage() {
       <PageHeader label={t.pageHeaders.contact.label}
         crumbs={[{ name: t.footer.home, path: "/" }, { name: t.pageHeaders.contact.label, path: "/contact" }]} title={t.pageHeaders.contact.title} />
 
-      <div className="mx-auto max-w-6xl px-4 py-16 md:px-8">
-        <div className="grid gap-10 lg:grid-cols-5">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="border border-theme-border p-8">
-              <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
-                {t.contactPage.infoTitle}
-              </h2>
-              <ul className="mt-4 space-y-2 font-body text-surface-foreground/80">
-                <li>
-                  <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
-                    {CONTACT.email.split("@")[0]}
-                    <wbr />@{CONTACT.email.split("@")[1]}
+      <div className="site-wrap site-section">
+        <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-24">
+          <div>
+            <h2 className="ui-label mb-3">{t.contactPage.infoTitle}</h2>
+            <ul className="border-t border-ink tabular-nums">
+              <li className="border-b border-line py-3.5">
+                <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] text-ink hover:underline hover:underline-offset-4">
+                  {CONTACT.email.split("@")[0]}
+                  <wbr />@{CONTACT.email.split("@")[1]}
+                </a>
+              </li>
+              {CONTACT.phones.map((phone, i) => (
+                <li key={phone} className="border-b border-line py-3.5">
+                  <a href={`tel:${CONTACT.phonesE164[i]}`} className="text-ink hover:underline hover:underline-offset-4">
+                    {phone}
                   </a>
                 </li>
-                {CONTACT.phones.map((phone, i) => (
-                  <li key={phone}>
-                    <a href={`tel:${CONTACT.phonesE164[i]}`} className="hover:text-edgeline-red">
-                      {phone}
-                    </a>
-                  </li>
-                ))}
-                <li>{t.footer.nationwideDelivery}</li>
-              </ul>
-            </div>
+              ))}
+              <li className="border-b border-line py-3.5 text-ink-muted">{t.footer.nationwideDelivery}</li>
+            </ul>
 
-            <div className="edge-accent-left border border-theme-border bg-surface p-8">
-              <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
-                {t.contactPage.responseTimeTitle}
-              </h2>
-              <p className="mt-2 font-body text-surface-foreground/60">{t.contactPage.responseTimeBody}</p>
-            </div>
+            <h2 className="ui-label mb-3 mt-12">{t.contactPage.responseTimeTitle}</h2>
+            <p className="border-t border-ink pt-3.5 text-ink-soft">{t.contactPage.responseTimeBody}</p>
           </div>
 
-          <div className="lg:col-span-3">
+          <div>
             <ContactForm locale={locale} />
           </div>
         </div>
