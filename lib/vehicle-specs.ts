@@ -42,8 +42,6 @@ export const SPEC_FIELDS: SpecField[] = [
   { key: "location", label: "Vehicle Location", placeholder: "Moncton, NB", vehicleSpecific: true },
 ];
 
-export const MANUFACTURER_SPEC_KEYS = SPEC_FIELDS.filter((f) => !f.vehicleSpecific).map((f) => f.key);
-
 export const CONDITION_OPTIONS = [
   { value: "", label: "Not specified" },
   { value: "Used", label: "Used" },
@@ -63,10 +61,6 @@ export function getVehicleTitle(vehicle: Pick<Vehicle, "year" | "make" | "model"
   return [vehicle.year, vehicle.make, vehicle.model, vehicle.trim]
     .filter((part) => part !== null && part !== undefined && String(part).trim() !== "")
     .join(" ");
-}
-
-export function getVehicleName(vehicle: Pick<Vehicle, "make" | "model" | "trim">): string {
-  return [vehicle.make, vehicle.model, vehicle.trim].filter((part) => part && part.trim()).join(" ");
 }
 
 export function hasPublicPrice(vehicle: Pick<Vehicle, "price">): boolean {

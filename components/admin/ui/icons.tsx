@@ -170,21 +170,6 @@ export const TagIcon = (p: IconProps) => (
     <circle cx="7.5" cy="8.5" r="1.25" />
   </Icon>
 );
-export const ArrowUpDownIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4" />
-  </Icon>
-);
-export const GripIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="9" cy="6" r="1" fill="currentColor" />
-    <circle cx="15" cy="6" r="1" fill="currentColor" />
-    <circle cx="9" cy="12" r="1" fill="currentColor" />
-    <circle cx="15" cy="12" r="1" fill="currentColor" />
-    <circle cx="9" cy="18" r="1" fill="currentColor" />
-    <circle cx="15" cy="18" r="1" fill="currentColor" />
-  </Icon>
-);
 export const StarIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 4l2.5 5.2 5.5.8-4 3.9.9 5.6L12 16.9 7.1 19.5l.9-5.6-4-3.9 5.5-.8z" />

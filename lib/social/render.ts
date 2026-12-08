@@ -509,10 +509,6 @@ function renderClosing(ctx: Ctx, input: RenderInput, W: number, H: number) {
   drawAccentBar(ctx, W, H);
 }
 
-export function formatSize(format: PostFormat) {
-  return POST_FORMATS[format];
-}
-
 /** Draws one slide. The context must already be scaled so 1 unit = 1 export pixel. */
 export function renderSlide(ctx: Ctx, input: RenderInput): void {
   const { width: W, height: H } = POST_FORMATS[input.format];

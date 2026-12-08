@@ -1,8 +1,6 @@
 // Side profile of a low, long-hood GT with a fastback and ducktail, drawn
 // as strokes so it can be revealed with stroke-dashoffset. Coordinates are
-// in a 660×200 viewBox; the car faces right.
-
-export const CAR_VIEWBOX = "0 0 660 200";
+// in a 660×200 viewBox; the car faces right and its wheels rest on y = 189.
 
 export const CAR_BODY_PATH =
   "M72 150L105 150A45 45 0 0 1 195 150L443 150A45 45 0 0 1 533 150L590 150" +
@@ -30,8 +28,6 @@ export const CAR_WHEELS = [
   { cx: 150, cy: 150 },
   { cx: 488, cy: 150 },
 ];
-
-export const CAR_GROUND_Y = 189;
 
 export function spokePaths(cx: number, cy: number, inner = 7, outer = 23, count = 5): string {
   return Array.from({ length: count }, (_, i) => {
