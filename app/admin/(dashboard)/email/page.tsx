@@ -64,7 +64,7 @@ export default async function AdminEmailPage({ searchParams }: { searchParams: {
                     {email.status === "failed" && <Badge tone="danger">Failed</Badge>}
                   </div>
                   <p className="mt-0.5 truncate font-body text-[13px] text-white/55">{email.recipientEmail}</p>
-                  <p className="mt-0.5 font-body text-xs text-white/40">
+                  <p className="mt-0.5 font-body text-xs text-white/55">
                     {formatRelativeTime(email.createdAt)}
                     {email.status === "failed" && email.error ? ` · ${email.error}` : ""}
                   </p>

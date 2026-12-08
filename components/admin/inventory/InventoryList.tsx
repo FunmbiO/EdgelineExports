@@ -200,7 +200,7 @@ export default function InventoryList({ rows: initialRows }: { rows: InventoryRo
                   }`}
                 >
                   {f.label}
-                  <span className={`text-xs tabular-nums ${active ? "text-white/70" : "text-white/40"}`}>{counts[f.value] ?? 0}</span>
+                  <span className={`text-xs tabular-nums ${active ? "text-white/70" : "text-white/55"}`}>{counts[f.value] ?? 0}</span>
                 </button>
               );
             })}

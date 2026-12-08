@@ -258,7 +258,7 @@ export function EmptyState({
 
 // 16px text on phones prevents iOS from zooming into focused fields.
 export const inputClass =
-  "block w-full min-w-0 rounded-md border border-white/12 bg-white/[0.03] px-3 py-2.5 font-body text-base text-white placeholder:text-white/30 transition-colors hover:border-white/20 focus:border-white/40 focus:bg-white/[0.05] focus:outline-none focus:ring-2 focus:ring-white/10 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-red-400/70 sm:text-sm";
+  "block w-full min-w-0 rounded-md border border-white/12 bg-white/[0.03] px-3 py-2.5 font-body text-base text-white placeholder:text-white/40 transition-colors hover:border-white/20 focus:border-white/40 focus:bg-white/[0.05] focus:outline-none focus:ring-2 focus:ring-white/10 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-red-400/70 sm:text-sm";
 
 export const selectClass = `${inputClass} appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23a3a3a3%22 stroke-width=%222%22><path d=%22M6 9l6 6 6-6%22/></svg>')] bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9`;
 
@@ -296,7 +296,7 @@ export function Field({
               *
             </span>
           )}
-          {optional && <span className="ml-1.5 font-normal text-white/40">Optional</span>}
+          {optional && <span className="ml-1.5 font-normal text-white/55">Optional</span>}
         </label>
         {labelAside}
       </div>

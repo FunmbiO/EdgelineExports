@@ -70,7 +70,7 @@ export default function TestimonialList({ testimonials: initial }: { testimonial
               </Badge>
             </div>
             <p className="mt-1.5 line-clamp-2 max-w-3xl font-body text-sm text-white/70">“{t.quote}”</p>
-            <p className="mt-1.5 font-body text-xs text-white/40">Added {formatRelativeTime(t.createdAt)}</p>
+            <p className="mt-1.5 font-body text-xs text-white/55">Added {formatRelativeTime(t.createdAt)}</p>
           </div>
           <div className="relative z-10">
             <Menu

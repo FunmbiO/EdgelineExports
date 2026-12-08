@@ -66,7 +66,7 @@ export default function LeadList({ leads: initial }: { leads: Lead[] }) {
         <li key={lead.id} className="relative flex flex-col gap-3 bg-white/[0.015] p-4 transition-colors hover:bg-white/[0.03] md:flex-row md:items-center md:gap-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              {lead.status === "new" && <span className="h-2 w-2 shrink-0 rounded-full bg-edgeline-red" aria-label="New" />}
+              {lead.status === "new" && <span className="h-2 w-2 shrink-0 rounded-full bg-edgeline-red" role="img" aria-label="New" />}
               <Link
                 href={`/admin/leads/${lead.id}`}
                 className={`rounded font-body text-[15px] font-medium text-white after:absolute after:inset-0 after:content-[''] ${focusRing}`}
@@ -79,10 +79,10 @@ export default function LeadList({ leads: initial }: { leads: Lead[] }) {
               {lead.email}
               {lead.phone ? ` · ${lead.phone}` : ""}
             </p>
-            {lead.notes && <p className="mt-1.5 line-clamp-1 font-body text-[13px] text-white/45">“{lead.notes}”</p>}
+            {lead.notes && <p className="mt-1.5 line-clamp-1 font-body text-[13px] text-white/55">“{lead.notes}”</p>}
           </div>
           <div className="flex items-center justify-between gap-3 md:justify-end">
-            <time dateTime={lead.createdAt} className="font-body text-[13px] text-white/45 md:w-28 md:text-right">
+            <time dateTime={lead.createdAt} className="font-body text-[13px] text-white/55 md:w-28 md:text-right">
               {formatRelativeTime(lead.createdAt)}
             </time>
             <div className="flex items-center gap-2">

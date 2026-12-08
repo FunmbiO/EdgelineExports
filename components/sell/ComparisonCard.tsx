@@ -9,7 +9,7 @@ export default function ComparisonCard({
 }) {
   return (
     <div className="flex flex-col border border-theme-border bg-card p-8">
-      <h3 className="font-display text-3xl text-card-foreground">{title}</h3>
+      <h2 className="font-display text-3xl text-card-foreground">{title}</h2>
       <p className="mt-2 font-body text-card-foreground/60">{description}</p>
 
       <ol className="mt-8 space-y-6">

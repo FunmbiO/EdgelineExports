@@ -50,7 +50,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: {
                 }`}
               >
                 {tab.label}
-                <span className={`text-xs tabular-nums ${active ? "text-white/70" : "text-white/40"}`}>{counts[tab.countKey]}</span>
+                <span className={`text-xs tabular-nums ${active ? "text-white/70" : "text-white/55"}`}>{counts[tab.countKey]}</span>
               </Link>
             );
           })}

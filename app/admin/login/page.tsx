@@ -79,7 +79,7 @@ function LoginForm() {
       <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="mt-6 w-full">
         {isSubmitting ? "Signing in…" : "Sign in"}
       </Button>
-      <p className="mt-8 text-center font-body text-[13px] text-white/40">
+      <p className="mt-8 text-center font-body text-[13px] text-white/55">
         <a href="/" className="underline decoration-white/20 underline-offset-2 hover:text-white/70">
           Back to edgelineexports.com
         </a>

@@ -50,8 +50,8 @@ const SlideCanvas = forwardRef<HTMLCanvasElement | null, SlideCanvasProps>(funct
   return (
     <canvas
       ref={canvasRef}
-      role="img"
-      aria-label={ariaLabel}
+      // Thumbnails sit inside an already-labelled button: no label, so hide them.
+      {...(ariaLabel ? { role: "img", "aria-label": ariaLabel } : { "aria-hidden": true })}
       onPointerDown={onPointerDown}
       className={className}
       style={{ width: displayWidth, height: displayHeight }}

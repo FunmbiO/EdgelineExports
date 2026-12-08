@@ -217,7 +217,7 @@ export default function AutofillPanel({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-white/75">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-edgeline-red" aria-hidden="true" />
             {LOADING_STEPS[stepIndex]}
-            <span className="text-white/45">This can take up to a minute.</span>
+            <span className="text-white/55">This can take up to a minute.</span>
           </div>
         )}
 
@@ -297,7 +297,7 @@ function ResultSummary({
             {result.researched ? `Sourced · ${verifiedCount}/${result.specs.length} specs verified` : "Unverified suggestions"}
           </span>
           {result.cached && (
-            <span className="font-body text-xs text-white/45">From cache</span>
+            <span className="font-body text-xs text-white/55">From cache</span>
           )}
         </div>
       ) : (
@@ -329,7 +329,7 @@ function ResultSummary({
               >
                 {alt.vehicleName}
                 {alt.label && alt.label !== alt.vehicleName && (
-                  <span className="ml-1 text-white/45">· {alt.label}</span>
+                  <span className="ml-1 text-white/55">· {alt.label}</span>
                 )}
               </button>
             ))}
@@ -391,7 +391,7 @@ function ResultSummary({
                     />
                     <span>
                       <span className="text-white">{p.label}:</span>{" "}
-                      <span className="text-white/45 line-through">{truncate(p.current)}</span>{" "}
+                      <span className="text-white/55 line-through">{truncate(p.current)}</span>{" "}
                       → {truncate(p.suggested)}
                       {p.target.startsWith("spec:") && (
                         <span className={p.verified ? "text-emerald-300" : "text-amber-300"}>

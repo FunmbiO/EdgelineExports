@@ -34,6 +34,15 @@
   --hero-vignette-end: rgba(10, 10, 10, 0.9);
 }
 
+/* Brand red (#c41e2a) is 3.4:1 on the dark surfaces, below the 4.5:1 AA
+   minimum for small text. Red *text* on dark backgrounds uses a lighter
+   tint of the same hue (5.2:1+ on every dark surface); red fills such as
+   buttons and badges keep the brand value. */
+:is(.dark, .admin-shell) .text-edgeline-red,
+:is(.dark, .admin-shell) .hover\:text-edgeline-red:hover {
+  color: #f05a63;
+}
+
 body {
   color: var(--foreground);
   background: var(--background);

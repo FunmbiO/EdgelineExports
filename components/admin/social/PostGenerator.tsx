@@ -80,7 +80,7 @@ function Disclosure({ title, summary, children, defaultOpen = false }: { title: 
       <summary className={`flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-body text-sm font-medium text-white sm:px-5 ${focusRing}`}>
         <span>
           {title}
-          {summary && <span className="ml-2 font-normal text-white/45">{summary}</span>}
+          {summary && <span className="ml-2 font-normal text-white/55">{summary}</span>}
         </span>
         <ChevronDownIcon className="h-4 w-4 text-white/50 transition-transform group-open:rotate-180" />
       </summary>
@@ -883,7 +883,7 @@ export default function PostGenerator({
               <label htmlFor="post-caption" className="font-body text-sm font-medium text-white">
                 Caption
               </label>
-              <span className={`font-body text-xs tabular-nums ${caption.length > INSTAGRAM_CAPTION_LIMIT * 0.95 ? "text-amber-300" : "text-white/45"}`}>
+              <span className={`font-body text-xs tabular-nums ${caption.length > INSTAGRAM_CAPTION_LIMIT * 0.95 ? "text-amber-300" : "text-white/55"}`}>
                 {caption.length.toLocaleString()}/{INSTAGRAM_CAPTION_LIMIT.toLocaleString()} · {countHashtags(caption)} #
               </span>
             </div>

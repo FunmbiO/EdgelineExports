@@ -410,7 +410,7 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
             <div className="mt-5 space-y-4">
               <Field id="price" label="Price (USD)" required={!values.priceOnRequest} error={errors.price}>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm text-white/40">$</span>
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm text-white/55">$</span>
                   <input
                     id="price"
                     inputMode="numeric"
@@ -526,9 +526,9 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" /> Unsaved changes
               </span>
             ) : isEditing ? (
-              <span className="text-white/45">All changes saved</span>
+              <span className="text-white/55">All changes saved</span>
             ) : (
-              <span className="text-white/45">Fill in the required fields to create the listing</span>
+              <span className="text-white/55">Fill in the required fields to create the listing</span>
             )}
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
