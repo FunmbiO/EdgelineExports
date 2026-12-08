@@ -2,7 +2,7 @@
 
 Online-only dealership website. Next.js 14 (App Router) + TypeScript + Tailwind CSS, backed by Supabase (Postgres, Auth, Storage), transactional email via Resend, hosted on Vercel.
 
-Built against the 6-sprint / 12-week plan. This is **Sprint 1 — Foundation & Scaffolding**: design system, global layout, homepage hero/stats, all 7 page routes, and the v1 database schema + seed data.
+Public site: inventory with per-vehicle pages, sourcing / sell / contact forms, EN/FR and light/dark themes. Admin dashboard: inventory CMS with an AI listing assistant, an Instagram carousel generator, leads, testimonials and an email composer.
 
 ## Getting started
 
@@ -16,38 +16,73 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## What you need to supply
 
-The app builds and runs locally without any of these, but pages that touch the database (from Sprint 2 onward) need real values in `.env.local`:
+Every variable is documented in [`.env.example`](./.env.example). Summary:
 
-| Variable | Where to get it |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Create a project at [supabase.com](https://supabase.com) → Project Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Same page — **server-only**, never expose to the client |
-| `RESEND_API_KEY` | [resend.com/api-keys](https://resend.com/api-keys), once you own/verify a sending domain |
-| `RESEND_FROM_EMAIL`, `EDGELINE_TEAM_EMAIL` | Your real sending address and the inbox that should receive lead notifications |
-| `NEXT_PUBLIC_SITE_URL` | Optional — the live site URL, used for the "View This Vehicle" link in confirmation emails. Defaults to `https://edgelineexports.com` if unset. |
-| `EDGELINE_REPLY_TO_EMAIL` | Optional — the Reply-To address on emails sent from the admin dashboard's email composer. Defaults to `edgelineexports@gmail.com`. Safe to be a real inbox even in Resend sandbox mode, since Reply-To isn't a delivery target Resend restricts. |
+| Variable | Required | Where to get it |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase → Project Settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Same page — **server-only**, never expose to the client |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | The primary domain (`https://www.edgelineexports.com`). Drives canonical URLs, the sitemap, Open Graph and email links. |
+| `ADMIN_EMAILS` | Recommended | Comma-separated emails allowed into `/admin`. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `EDGELINE_TEAM_EMAIL`, `EDGELINE_REPLY_TO_EMAIL` | For email | [resend.com](https://resend.com) once the sending domain is verified |
+| `ANTHROPIC_API_KEY` (+ optional `AI_PROVIDER`, `AI_MODEL`, `AI_WEB_RESEARCH`) | For AI features | [console.anthropic.com](https://console.anthropic.com) → API keys. Without it the AI buttons show as unavailable. |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional | The `content` value of each verification meta tag |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional | GA4 → Admin → Data streams (`G-…`) |
+| `NEXT_PUBLIC_INSTAGRAM_URL` | Optional | Full profile URL; adds it to the footer and structured data |
 
-For production you'll also want:
-- A **Vercel** project linked to this repo, with the same env vars set for the Production environment.
-- A **custom domain** pointed at Vercel, with SPF/DKIM/DMARC configured for Resend (Sprint 6).
+## Scripts
 
-None of this blocks Sprint 1 work — it's needed starting Sprint 2 (live inventory) and Sprint 3 (forms + email).
+```bash
+npm run dev        # local dev server
+npm run build      # production build
+npm run lint       # ESLint
+npm run typecheck  # TypeScript, no emit
+npm test           # unit tests (node:test via tsx)
+```
+
+## Admin features
+
+### AI listing assistant (Add / Edit Vehicle)
+
+1. Type the car into **Vehicle Name** (e.g. `2023 Porsche 911 GT3 RS`) and press **Autofill with AI**.
+2. The server researches the vehicle on the web, then fills **only empty manufacturer fields**: year/make/model/trim, engine, power, torque, transmission, drivetrain, 0–60, top speed, fuel, body style, doors, seats and a 100–180 word description. Price, mileage, colours, condition, location, VIN, history and options are never touched.
+3. AI-filled fields are highlighted and labelled *sourced* (backed by a live search result) or *verify*. Fields you had already typed are listed under "You already filled these" — tick any you want replaced.
+4. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
+5. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.
+
+Results are cached for 30 days per normalised vehicle name; usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
+
+### Instagram post generator (Edit Vehicle)
+
+**Generate For Sale Post** / **Generate Sold Post** open a studio that builds a 4:5 (1080×1350) or 1:1 (1080×1080) carousel from the listing photos: branded cover, photo slides, optional specs and contact slides (up to 20 slides; at least 5 when the listing has 5+ photos). You can include/exclude and reorder photos, pick the cover, switch fill/fit, zoom and drag to reposition, and edit every text. Downloads: a ZIP (`<slug>-<type>/01-cover.jpg … caption.txt`), all slides, the current slide, or the device share sheet. The caption is written from listing data; **Refine with AI** optionally polishes it and is rejected if it adds figures not on the listing. Generating a post never changes the listing's status.
+
+## SEO
+
+- Per-vehicle titles, descriptions, canonical URLs, Open Graph images and `Car` structured data (offer only when a price is shown); `Organization`, `WebSite`, `BreadcrumbList` and `ItemList` elsewhere.
+- `/sitemap.xml` (with listing images) and `/robots.txt`; admin and API routes send `X-Robots-Tag: noindex`.
+- Changing a vehicle's year/make/model/trim regenerates its slug and records the old one in `vehicle_slug_redirects`, which permanently redirects to the new URL. Sold listings stay live with a "sold" notice and similar cars.
 
 ## Database
 
 Schema and seed data live in `supabase/`:
 
-- `supabase/migrations/` — run these against your Supabase project (via the SQL editor, or `supabase db push` if you use the Supabase CLI).
+- `supabase/migrations/` — run these against your Supabase project in filename order (via the SQL editor, or `supabase db push` if you use the Supabase CLI). `20261208000000_listing_seo_and_ai.sql` adds `vehicles.trim`, slug redirects and the AI usage/cache tables; it is additive only.
 - `supabase/seed.sql` — 10 sample vehicles matching the plan's mockup data. Run after migrations for local/staging.
 
 ## Project structure
 
 ```
-app/                  Routes (App Router) — one folder per page
-components/layout/     Nav, Footer, PageHeader
-components/home/       Hero, StatsBar
-lib/supabase/          Browser / server / admin Supabase clients
+app/                    Routes (App Router) — public pages, /admin, /api
+components/layout/      Nav, Footer, PageHeader, Breadcrumbs
+components/loading/     Brand intro + navigation progress
+components/admin/ai/    AI listing assistant UI
+components/admin/social/ Instagram post studio
+lib/ai/                 AI provider abstraction, autofill + caption logic
+lib/seo/                Metadata, JSON-LD, sitemap helpers
+lib/social/             Carousel planning, rendering, captions, export
+lib/supabase/           Browser / server / admin Supabase clients
 supabase/               SQL migrations + seed data
+tests/                  Unit tests
 ```
 
 ## Deploying

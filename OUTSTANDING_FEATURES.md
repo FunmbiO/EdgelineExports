@@ -3,6 +3,60 @@
 Running list of things that are deliberately deferred, simplified, or not yet
 verified live, by the sprint they came up in. Updated as each sprint lands.
 
+## SEO, Intro, AI Listing Assistant & Instagram Studio (Dec 2026)
+
+Implemented and verified locally (build, lint, typecheck, 50 unit tests,
+browser checks with fixture data):
+- [x] Cinematic brand intro (SVG draw + light sweep + logo), once per
+      session, skipped for admin, reduced motion, bots and search referrals;
+      `?intro=1` forces it. Route `loading.tsx` spinners replaced by a slim
+      navigation progress bar.
+- [x] Technical SEO: per-page metadata/canonicals, vehicle titles by
+      status, `Car`/`Offer`/`Organization`/`WebSite`/`BreadcrumbList`/
+      `ItemList` JSON-LD, image sitemap, robots, noindex headers for admin/
+      API/`*.vercel.app`, alternate-host redirect, slug history redirects,
+      sold-listing handling with similar cars, per-vehicle OG images.
+- [x] AI listing assistant (Anthropic, web research + structured output,
+      server-side validation, caching, rate limits, usage logging, undo).
+- [x] Instagram carousel generator (4:5 / 1:1, ZIP / individual / share,
+      deterministic captions + optional AI refinement).
+- [x] Uploads are resized to 2560px JPEG in the browser before upload;
+      deleted/replaced listing photos are removed from Storage.
+- [x] Optional `ADMIN_EMAILS` allowlist for the dashboard.
+
+Needs credentials or a manual step:
+- [ ] Apply `supabase/migrations/20261208000000_listing_seo_and_ai.sql` to
+      the live project (additive; the app needs it for `trim`, slug
+      redirects and AI logging).
+- [ ] Set `ANTHROPIC_API_KEY` in Vercel to enable AI features. The live
+      model call path is covered by mocked-provider tests only — not yet run
+      against the real API.
+- [ ] Set `NEXT_PUBLIC_SITE_URL=https://www.edgelineexports.com` (must match
+      the primary domain in Vercel) and, optionally,
+      `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`,
+      `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_INSTAGRAM_URL`,
+      `ADMIN_EMAILS`.
+- [ ] Submit `/sitemap.xml` in Google Search Console and Bing Webmaster
+      Tools after verification.
+- [ ] `edgelineexports.ca` redirects with a 307 (temporary) in Vercel;
+      switch it to 308 (permanent) in the Vercel domain settings.
+- [ ] Confirm the "inspected and history-verified" claim used in existing
+      copy (now also in meta descriptions) reflects actual practice.
+
+Known limitations:
+- [ ] EN/FR is cookie-based, so search engines only index the English
+      version (no `hreflang`). Indexable French needs locale-prefixed URLs.
+- [ ] Existing AVIF listing photos can't be used in generated OG images
+      (the image renderer supports JPEG/PNG); those fall back to the branded
+      card. New uploads are JPEG.
+- [ ] Post generator loads Supabase photos with CORS first and falls back to
+      the Next image optimizer; direct CORS from Supabase Storage wasn't
+      testable from the dev sandbox.
+- [ ] Google's vehicle-listing rich result may require fields (e.g. VIN)
+      the listings don't store; eligibility is unconfirmed, so structured
+      data is valid `Car` markup without claiming rich-result eligibility.
+- [ ] Privacy Policy / Terms links in the footer still point to `#`.
+
 ## Nav, Branding & Loading Polish
 
 - [x] Contact info corrected sitewide (footer, contact page, JSON-LD):
@@ -214,7 +268,9 @@ verified live, by the sprint they came up in. Updated as each sprint lands.
 
 - [x] Admin auth — added in Sprint 4 (Supabase Auth + middleware gating
       `/admin/*` and `/api/admin/*`).
-- [ ] No test suite anywhere (unit or e2e).
+- [x] Unit tests added (`npm test`): AI autofill validation, provider
+      handling, slugs, SEO helpers, sitemap, carousel planning, captions.
+- [ ] No end-to-end test suite yet.
 - [ ] Commits aren't cryptographically signed (shows "Unverified" on
       GitHub) — cosmetic only, requires a signing key on the user's machine
       to resolve.
