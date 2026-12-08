@@ -7,25 +7,21 @@ export default async function NotFoundContent() {
   const t = getDictionary(locale);
 
   return (
-    <div className="edge-accent-top flex min-h-[70vh] flex-col items-center justify-center bg-surface px-4 text-center">
-      <p className="font-display text-8xl text-edgeline-red md:text-9xl">404</p>
-      <h1 className="mt-4 font-display text-3xl text-surface-foreground md:text-4xl">
-        {t.notFound.title}
-      </h1>
-      <p className="mt-3 max-w-md font-body text-surface-foreground/60">{t.notFound.description}</p>
-      <div className="mt-8 flex flex-wrap justify-center gap-4">
-        <Link
-          href="/"
-          className="bg-edgeline-red px-8 py-4 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark"
-        >
-          {t.notFound.backToHome}
-        </Link>
-        <Link
-          href="/inventory"
-          className="border border-surface-foreground/30 px-8 py-4 font-condensed text-sm uppercase tracking-wider text-surface-foreground transition-colors hover:border-edgeline-red hover:text-edgeline-red"
-        >
-          {t.notFound.browseInventory}
-        </Link>
+    <div className="bg-surface">
+      <div className="site-wrap flex min-h-[70vh] flex-col justify-center py-20">
+        <p className="ui-label">404</p>
+        <h1 className="mt-4 max-w-[16ch] font-serif text-[clamp(2.6rem,7vw,5.6rem)] font-light leading-[0.98] tracking-[-0.02em] text-ink">
+          {t.notFound.title}
+        </h1>
+        <p className="mt-6 max-w-[44ch] text-ink-soft">{t.notFound.description}</p>
+        <div className="mt-10 flex flex-wrap gap-4">
+          <Link href="/" className="btn btn-primary">
+            {t.notFound.backToHome}
+          </Link>
+          <Link href="/inventory" className="btn">
+            {t.notFound.browseInventory}
+          </Link>
+        </div>
       </div>
     </div>
   );

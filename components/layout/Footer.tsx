@@ -25,23 +25,24 @@ export default async function Footer() {
   ];
 
 
+  const heading = "ui-label mb-4";
+  const link = "transition-colors hover:text-ink hover:underline hover:underline-offset-4";
+
   return (
-    <footer className="edge-accent-top bg-surface text-surface-foreground/70">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 md:grid-cols-4 md:px-8">
+    <footer className="border-t border-line bg-surface text-ink-soft">
+      <div className="site-wrap grid grid-cols-2 gap-x-6 gap-y-10 pb-10 pt-14 md:grid-cols-[1.4fr_1fr_1fr_1.4fr] md:gap-x-10">
         <div className="col-span-2 md:col-span-1">
-          <Logo variant={theme === "dark" ? "dark" : "light"} className="h-16 w-auto" />
-          <AccentTagline className="mt-3 text-xl text-edgeline-red">{t.footer.tagline}</AccentTagline>
+          <Logo variant={theme === "dark" ? "dark" : "light"} className="h-[72px] w-auto" />
+          <AccentTagline className="mt-4 text-lg leading-relaxed text-edgeline-red">{t.footer.tagline}</AccentTagline>
         </div>
 
         <div>
-          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
-            {t.footer.navigate}
-          </h2>
-          <ul className="mt-4 space-y-2">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="text-sm hover:text-edgeline-red">
-                  {link.label}
+          <h2 className={heading}>{t.footer.navigate}</h2>
+          <ul className="space-y-2 text-sm">
+            {NAV_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={link}>
+                  {item.label}
                 </Link>
               </li>
             ))}
@@ -49,47 +50,38 @@ export default async function Footer() {
         </div>
 
         <div>
-          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
-            {t.footer.services}
-          </h2>
-          <ul className="mt-4 space-y-2">
-            {SERVICE_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="text-sm hover:text-edgeline-red">
-                  {link.label}
+          <h2 className={heading}>{t.footer.services}</h2>
+          <ul className="space-y-2 text-sm">
+            {SERVICE_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={link}>
+                  {item.label}
                 </Link>
               </li>
             ))}
           </ul>
         </div>
 
-        <div>
-          <h2 className="font-condensed text-sm uppercase tracking-wider text-surface-foreground">
-            {t.footer.contact}
-          </h2>
-          <ul className="mt-4 space-y-2 text-sm">
+        <div className="col-span-2 md:col-span-1">
+          <h2 className={heading}>{t.footer.contact}</h2>
+          <ul className="space-y-2 text-sm tabular-nums">
             <li>
-              <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
+              <a href={`mailto:${CONTACT.email}`} className={`[overflow-wrap:anywhere] ${link}`}>
                 {CONTACT.email.split("@")[0]}
                 <wbr />@{CONTACT.email.split("@")[1]}
               </a>
             </li>
             {CONTACT.phones.map((phone, i) => (
               <li key={phone}>
-                <a href={`tel:${CONTACT.phonesE164[i]}`} className="hover:text-edgeline-red">
+                <a href={`tel:${CONTACT.phonesE164[i]}`} className={link}>
                   {phone}
                 </a>
               </li>
             ))}
-            <li>{t.footer.nationwideDelivery}</li>
+            <li className="text-ink-muted">{t.footer.nationwideDelivery}</li>
             {SOCIAL.instagram && (
               <li>
-                <a
-                  href={SOCIAL.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer me"
-                  className="hover:text-edgeline-red"
-                >
+                <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer me" className={link}>
                   Instagram
                 </a>
               </li>
@@ -98,8 +90,8 @@ export default async function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-theme-border px-4 py-6 md:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-xs md:flex-row">
+      <div className="site-wrap">
+        <div className="border-t border-line pb-10 pt-5 text-[13px] text-ink-muted">
           <p>
             &copy; {new Date().getFullYear()} {SITE_NAME}. {t.footer.rightsReserved}
           </p>
