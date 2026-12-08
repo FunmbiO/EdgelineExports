@@ -21,20 +21,14 @@ const config: Config = {
         background: "var(--background)",
         foreground: "var(--foreground)",
         edgeline: {
-          black: "#0a0a0a",
           red: "#c41e2a",
           "red-dark": "#9c1620",
-          white: "#ffffff",
-          gray: "#1a1a1a",
-          "gray-light": "#f5f5f5",
-          border: "#262626",
         },
         // Theme-aware tokens — these flip between light and dark mode via
         // CSS variables (see globals.css). Use these (not the literal
-        // edgeline-black/white/gray above) for any background/text pairing
-        // that should respond to the light/dark toggle. The literal
-        // edgeline-* colors stay fixed on purpose for things like white
-        // text on a red button, which must never flip.
+        // edgeline-red above) for any background/text pairing that should
+        // respond to the light/dark toggle. The literal brand red stays
+        // fixed on purpose for fills such as the primary button.
         surface: "var(--surface)",
         "surface-foreground": "var(--surface-foreground)",
         muted: "var(--muted)",
@@ -42,12 +36,23 @@ const config: Config = {
         card: "var(--card)",
         "card-foreground": "var(--card-foreground)",
         "theme-border": "var(--theme-border)",
+        // Public site palette (see globals.css). ink = primary text,
+        // ink-soft = body copy, ink-muted = labels and captions,
+        // paper = alternate bands, line = hairline rules.
+        ink: "var(--surface-foreground)",
+        "ink-soft": "var(--ink-soft)",
+        "ink-muted": "var(--ink-muted)",
+        paper: "var(--muted)",
+        line: "var(--theme-border)",
+        placeholder: "var(--placeholder)",
       },
       fontFamily: {
-        display: ["var(--font-abril-fatface)", "serif"],
-        heading: ["var(--font-yeseva-one)", "serif"],
+        // Public site: Newsreader for headlines, names, prices and figures;
+        // Hanken Grotesk for everything else.
+        serif: ["var(--font-newsreader)", "Georgia", "Times New Roman", "serif"],
+        sans: ["var(--font-hanken-grotesk)", "Helvetica Neue", "Arial", "sans-serif"],
+        // Admin dashboard only.
         body: ["var(--font-plus-jakarta-sans)", "sans-serif"],
-        condensed: ["var(--font-barlow-condensed)", "sans-serif"],
         // Decorative brush accent only — never body copy or anything that
         // needs to stay legible small.
         accent: ["var(--font-rock-salt)", "cursive"],
@@ -56,9 +61,6 @@ const config: Config = {
         18: "4.5rem",
         22: "5.5rem",
         30: "7.5rem",
-      },
-      borderWidth: {
-        3: "3px",
       },
       // In-between steps for the admin's quiet surfaces and borders.
       opacity: {
