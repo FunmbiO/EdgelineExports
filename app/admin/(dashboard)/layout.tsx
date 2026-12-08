@@ -4,6 +4,12 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminTopBar from "@/components/admin/AdminTopBar";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 
+// Every admin page depends on the signed-in user, so never try to prerender
+// them at build time. (Without this, the build's static pass reaches the
+// cookie read below, and the catch logs Next's dynamic-rendering signal as an
+// error on every deploy.)
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboardLayout({
   children,
 }: {
