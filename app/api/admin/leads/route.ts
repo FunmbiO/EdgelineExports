@@ -18,6 +18,11 @@ export async function GET(request: NextRequest) {
     ? (statusParam as LeadStatus)
     : undefined;
 
-  const leads = await getLeads(status);
-  return NextResponse.json({ leads });
+  try {
+    const leads = await getLeads(status);
+    return NextResponse.json({ leads });
+  } catch (err) {
+    console.error("getLeads failed:", err);
+    return NextResponse.json({ error: "Couldn't load leads. Please try again." }, { status: 500 });
+  }
 }

@@ -1,3 +1,5 @@
+import { formatPrice } from "@/lib/format";
+
 export const SOURCE_LABELS: Record<string, string> = {
   sourcing: "Source a Car",
   sell: "Sell Your Car",
@@ -6,16 +8,8 @@ export const SOURCE_LABELS: Record<string, string> = {
   report: "Report Request",
 };
 
-// Vehicle-specific, higher-intent sources get a filled red badge; general
-// form submissions get a quieter outline — keeps the black/red/white
-// palette instead of introducing new hues to tell sources apart.
-export const SOURCE_BADGE_CLASS: Record<string, string> = {
-  inquiry: "border-edgeline-red bg-edgeline-red/10 text-edgeline-red",
-  report: "border-edgeline-red bg-edgeline-red/10 text-edgeline-red",
-  sourcing: "border-edgeline-white/30 text-edgeline-white/70",
-  sell: "border-edgeline-white/30 text-edgeline-white/70",
-  contact: "border-edgeline-white/30 text-edgeline-white/70",
-};
+// Vehicle-specific enquiries are the highest-intent leads.
+export const HIGH_INTENT_SOURCES = new Set(["inquiry", "report"]);
 
 const LEAD_FIELD_LABELS: Record<string, string> = {
   location: "Location",
@@ -49,6 +43,11 @@ function humanizeKey(key: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function formatFieldValue(key: string, value: unknown): string {
+  if (key === "vehiclePrice" && typeof value === "number") return value > 0 ? formatPrice(value) : "Price on request";
+  return String(value);
+}
+
 export function getDisplayableSubmissionFields(
   payload: Record<string, unknown>,
 ): { label: string; value: string; multiline: boolean }[] {
@@ -56,7 +55,7 @@ export function getDisplayableSubmissionFields(
     .filter(([key, value]) => !HIDDEN_FIELDS.has(key) && value !== undefined && value !== null && value !== "")
     .map(([key, value]) => ({
       label: LEAD_FIELD_LABELS[key] ?? humanizeKey(key),
-      value: String(value),
+      value: formatFieldValue(key, value),
       multiline: MULTILINE_FIELDS.has(key),
     }));
 }

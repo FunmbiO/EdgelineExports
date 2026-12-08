@@ -1,128 +1,101 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { getLeadById, getLatestSubmissionForLead } from "@/lib/leads";
-import { getDisplayableSubmissionFields, SOURCE_LABELS } from "@/lib/lead-fields";
-import { formatRelativeTime, getInitials } from "@/lib/format";
-import LeadDetailForm from "@/components/admin/LeadDetailForm";
+import { HIGH_INTENT_SOURCES, SOURCE_LABELS, getDisplayableSubmissionFields } from "@/lib/lead-fields";
+import { formatRelativeTime } from "@/lib/format";
+import LeadDetailPanel from "@/components/admin/leads/LeadDetailPanel";
+import { Badge, LinkButton, PageHeader, Section, buttonClass } from "@/components/admin/ui/ui";
+import { ExternalIcon, MailIcon, PhoneIcon } from "@/components/admin/ui/icons";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Lead" };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function AdminLeadDetailPage({ params }: { params: { id: string } }) {
-  const lead = await getLeadById(params.id);
+  const lead = UUID_PATTERN.test(params.id) ? await getLeadById(params.id) : null;
   if (!lead) notFound();
 
   const submission = await getLatestSubmissionForLead(lead.id);
   const fields = submission ? getDisplayableSubmissionFields(submission.payload) : [];
   const vehicleSlug =
-    (submission?.type === "inquiry" || submission?.type === "report") &&
-    typeof submission.payload.vehicleSlug === "string"
+    (submission?.type === "inquiry" || submission?.type === "report") && typeof submission.payload.vehicleSlug === "string"
       ? submission.payload.vehicleSlug
       : null;
 
   return (
-    <div>
-      <Link
-        href="/admin/leads"
-        className="font-condensed text-xs uppercase tracking-wider text-edgeline-white/50 hover:text-edgeline-red"
-      >
-        ← Back to Leads
-      </Link>
+    <>
+      <PageHeader
+        back={{ href: "/admin/leads", label: "Leads" }}
+        title={lead.name}
+        meta={<Badge tone={HIGH_INTENT_SOURCES.has(lead.source) ? "brand" : "neutral"}>{SOURCE_LABELS[lead.source] ?? lead.source}</Badge>}
+        description={`Received ${formatRelativeTime(lead.createdAt)}`}
+        actions={
+          <>
+            {lead.phone && (
+              <a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} className={buttonClass("secondary")}>
+                <PhoneIcon className="h-4 w-4" /> Call
+              </a>
+            )}
+            <LinkButton href={`/admin/email?to=${encodeURIComponent(lead.email)}&name=${encodeURIComponent(lead.name)}`} variant="primary">
+              <MailIcon className="h-4 w-4" /> Send email
+            </LinkButton>
+          </>
+        }
+      />
 
-      <div className="mt-6 flex flex-wrap items-start justify-between gap-6 border-b border-edgeline-border pb-8">
-        <div className="flex items-center gap-5">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-edgeline-red font-display text-2xl text-edgeline-red">
-            {getInitials(lead.name)}
-          </div>
-          <div>
-            <h1 className="font-display text-3xl text-edgeline-white">{lead.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="border border-edgeline-border px-3 py-1 font-condensed text-xs uppercase tracking-wider text-edgeline-white/60">
-                {SOURCE_LABELS[lead.source] ?? lead.source}
-              </span>
-              <span className="font-body text-xs text-edgeline-white/40">
-                Submitted {formatRelativeTime(lead.createdAt)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <a
-            href={`mailto:${lead.email}`}
-            className="border border-edgeline-white/30 px-5 py-3 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:border-edgeline-red hover:text-edgeline-red"
-          >
-            Email
-          </a>
-          {lead.phone && (
-            <a
-              href={`tel:${lead.phone}`}
-              className="border border-edgeline-white/30 px-5 py-3 font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:border-edgeline-red hover:text-edgeline-red"
-            >
-              Call
-            </a>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-8 grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <div className="edge-accent-left border border-edgeline-border bg-edgeline-black p-6">
-            <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">Contact</h2>
-            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="font-condensed text-xs uppercase tracking-wider text-edgeline-white/50">
-                  Email
-                </dt>
-                <dd className="mt-1 font-body text-sm text-edgeline-white">{lead.email}</dd>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="space-y-6">
+          <Section title="Contact">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="font-body text-[13px] text-white/50">Email</dt>
+                <dd className="mt-0.5 break-words font-body text-sm">
+                  <a href={`mailto:${lead.email}`} className="text-white underline decoration-white/25 underline-offset-2 hover:decoration-white">
+                    {lead.email}
+                  </a>
+                </dd>
               </div>
               {lead.phone && (
                 <div>
-                  <dt className="font-condensed text-xs uppercase tracking-wider text-edgeline-white/50">
-                    Phone
-                  </dt>
-                  <dd className="mt-1 font-body text-sm text-edgeline-white">{lead.phone}</dd>
+                  <dt className="font-body text-[13px] text-white/50">Phone</dt>
+                  <dd className="mt-0.5 font-body text-sm">
+                    <a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} className="text-white underline decoration-white/25 underline-offset-2 hover:decoration-white">
+                      {lead.phone}
+                    </a>
+                  </dd>
                 </div>
               )}
             </dl>
+          </Section>
 
+          <Section
+            title="What they asked"
+            actions={
+              vehicleSlug && (
+                <a href={`/inventory/${vehicleSlug}`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}>
+                  View vehicle <ExternalIcon className="h-4 w-4" />
+                </a>
+              )
+            }
+          >
             {fields.length > 0 ? (
-              <>
-                <div className="mt-8 flex items-center justify-between">
-                  <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
-                    Submission Details
-                  </h2>
-                  {vehicleSlug && (
-                    <Link
-                      href={`/inventory/${vehicleSlug}`}
-                      className="font-condensed text-xs uppercase tracking-wider text-edgeline-white/60 hover:text-edgeline-red"
-                    >
-                      View Vehicle Listing →
-                    </Link>
-                  )}
-                </div>
-                <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {fields.map((field) => (
-                    <div key={field.label} className={field.multiline ? "sm:col-span-2" : undefined}>
-                      <dt className="font-condensed text-xs uppercase tracking-wider text-edgeline-white/50">
-                        {field.label}
-                      </dt>
-                      <dd className="mt-1 font-body text-sm text-edgeline-white">{field.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
+              <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                {fields.map((field) => (
+                  <div key={field.label} className={`min-w-0 ${field.multiline ? "sm:col-span-2" : ""}`}>
+                    <dt className="font-body text-[13px] text-white/50">{field.label}</dt>
+                    <dd className="mt-0.5 whitespace-pre-line break-words font-body text-sm text-white">{field.value}</dd>
+                  </div>
+                ))}
+              </dl>
             ) : (
-              <p className="mt-8 font-body text-sm text-edgeline-white/50">
-                No submission details on file for this lead.
-              </p>
+              <p className="font-body text-sm text-white/55">No form details on file for this lead.</p>
             )}
-          </div>
+          </Section>
         </div>
 
-        <div className="lg:col-span-2">
-          <LeadDetailForm lead={lead} />
-        </div>
+        <LeadDetailPanel lead={lead} />
       </div>
-    </div>
+    </>
   );
 }

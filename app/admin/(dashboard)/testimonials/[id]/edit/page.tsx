@@ -1,56 +1,22 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminTestimonialById } from "@/lib/admin-testimonials";
 import TestimonialForm from "@/components/admin/TestimonialForm";
-import type { AdminTestimonial } from "@/types/testimonial";
+import { PageHeader } from "@/components/admin/ui/ui";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Edit testimonial" };
 
-interface TestimonialRow {
-  id: string;
-  name: string;
-  quote: string;
-  location: string | null;
-  featured: boolean;
-  created_at: string;
-}
-
-async function getTestimonialById(id: string): Promise<AdminTestimonial | null> {
-  try {
-    const supabase = createAdminClient();
-    const { data, error } = await supabase
-      .from("testimonials")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return null;
-
-    const row = data as TestimonialRow;
-    return {
-      id: row.id,
-      name: row.name,
-      quote: row.quote,
-      location: row.location,
-      featured: row.featured,
-      createdAt: row.created_at,
-    };
-  } catch (err) {
-    console.error("Failed to load testimonial for edit:", err);
-    return null;
-  }
-}
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function EditTestimonialPage({ params }: { params: { id: string } }) {
-  const testimonial = await getTestimonialById(params.id);
+  const testimonial = UUID_PATTERN.test(params.id) ? await getAdminTestimonialById(params.id) : null;
   if (!testimonial) notFound();
 
   return (
-    <div>
-      <h1 className="font-display text-3xl text-edgeline-white">Edit Testimonial</h1>
-      <div className="mt-8 max-w-2xl">
-        <TestimonialForm testimonial={testimonial} />
-      </div>
-    </div>
+    <>
+      <PageHeader back={{ href: "/admin/testimonials", label: "Testimonials" }} title="Edit testimonial" description={testimonial.name} />
+      <TestimonialForm testimonial={testimonial} />
+    </>
   );
 }

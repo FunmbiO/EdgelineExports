@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import EmailComposer from "@/components/admin/EmailComposer";
+import { Badge, PageHeader, Section } from "@/components/admin/ui/ui";
 import { formatRelativeTime } from "@/lib/format";
 import type { SentEmail } from "@/types/sent-email";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Email" };
 
 interface SentEmailRow {
   id: string;
@@ -15,17 +18,15 @@ interface SentEmailRow {
   created_at: string;
 }
 
-async function getRecentSentEmails(): Promise<SentEmail[]> {
+async function getRecentSentEmails(): Promise<SentEmail[] | null> {
   try {
-    const supabase = createAdminClient();
-    const { data, error } = await supabase
+    const { data, error } = await createAdminClient()
       .from("sent_emails")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(20);
-
     if (error) throw error;
-    return (data as SentEmailRow[] | null)?.map((row) => ({
+    return ((data as SentEmailRow[] | null) ?? []).map((row) => ({
       id: row.id,
       recipientEmail: row.recipient_email,
       subject: row.subject,
@@ -33,64 +34,46 @@ async function getRecentSentEmails(): Promise<SentEmail[]> {
       status: row.status,
       error: row.error,
       createdAt: row.created_at,
-    })) ?? [];
+    }));
   } catch (err) {
     console.error("Failed to load sent email history:", err);
-    return [];
+    return null;
   }
 }
 
-export default async function AdminEmailPage() {
+export default async function AdminEmailPage({ searchParams }: { searchParams: { to?: string; name?: string } }) {
   const sentEmails = await getRecentSentEmails();
+  const replyTo = process.env.EDGELINE_REPLY_TO_EMAIL ?? "edgelineexports@gmail.com";
 
   return (
-    <div>
-      <h1 className="font-display text-3xl text-edgeline-white">Send Email</h1>
-      <p className="mt-2 max-w-xl font-body text-sm text-edgeline-white/50">
-        Send a branded Edgeline Exports email to any client. Replies land in{" "}
-        {process.env.EDGELINE_REPLY_TO_EMAIL ?? "edgelineexports@gmail.com"}.
-      </p>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <EmailComposer />
-        </div>
-
-        <div className="lg:col-span-2">
-          <h2 className="font-condensed text-sm uppercase tracking-wider text-edgeline-red">
-            Recently Sent
-          </h2>
-          <div className="mt-4 space-y-3">
-            {sentEmails.length === 0 && (
-              <p className="font-body text-sm text-edgeline-white/50">
-                Nothing sent yet.
-              </p>
-            )}
-            {sentEmails.map((email) => (
-              <div key={email.id} className="border border-edgeline-border p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-body text-sm text-edgeline-white">{email.subject}</p>
-                    <p className="mt-1 text-xs text-edgeline-white/50">{email.recipientEmail}</p>
+    <>
+      <PageHeader title="Email" description={`Send a branded email to a client. Replies go to ${replyTo}.`} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <EmailComposer initialTo={searchParams.to ?? ""} initialName={searchParams.name ?? ""} />
+        <Section title="Recently sent">
+          {sentEmails === null ? (
+            <p className="font-body text-sm text-white/55">Couldn&apos;t load the history right now.</p>
+          ) : sentEmails.length === 0 ? (
+            <p className="font-body text-sm text-white/55">Nothing sent yet.</p>
+          ) : (
+            <ul className="-my-3 divide-y divide-white/[0.06]">
+              {sentEmails.map((email) => (
+                <li key={email.id} className="py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-body text-sm font-medium text-white">{email.subject}</p>
+                    {email.status === "failed" && <Badge tone="danger">Failed</Badge>}
                   </div>
-                  <span
-                    className={`shrink-0 border px-2 py-1 font-condensed text-xs uppercase tracking-wider ${
-                      email.status === "sent"
-                        ? "border-edgeline-white/20 text-edgeline-white/50"
-                        : "border-edgeline-red bg-edgeline-red/10 text-edgeline-red"
-                    }`}
-                  >
-                    {email.status}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs text-edgeline-white/40">
-                  {formatRelativeTime(email.createdAt)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+                  <p className="mt-0.5 truncate font-body text-[13px] text-white/55">{email.recipientEmail}</p>
+                  <p className="mt-0.5 font-body text-xs text-white/40">
+                    {formatRelativeTime(email.createdAt)}
+                    {email.status === "failed" && email.error ? ` · ${email.error}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
       </div>
-    </div>
+    </>
   );
 }
