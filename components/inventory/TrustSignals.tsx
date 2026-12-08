@@ -1,7 +1,7 @@
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 
-export default async function TrustSignals() {
+export default async function TrustSignals({ layout = "columns" }: { layout?: "columns" | "list" }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
 
@@ -12,15 +12,20 @@ export default async function TrustSignals() {
   ];
 
   return (
-    <div className="grid gap-5 sm:grid-cols-3">
-      {SIGNALS.map((signal) => (
-        <div key={signal.title} className="edge-accent-left border border-theme-border bg-card p-6">
-          <h3 className="font-condensed text-sm uppercase tracking-wider text-card-foreground">
-            {signal.title}
-          </h3>
-          <p className="mt-2 font-body text-sm text-card-foreground/60">{signal.description}</p>
+    <dl className={layout === "list" ? "" : "grid gap-x-10 gap-y-8 sm:grid-cols-3 lg:gap-x-14"}>
+      {SIGNALS.map((signal, index) => (
+        <div
+          key={signal.title}
+          className={
+            layout === "list"
+              ? `border-t py-[22px] ${index === 0 ? "border-ink" : "border-line"}`
+              : "border-t border-ink pt-5"
+          }
+        >
+          <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">{signal.title}</dt>
+          <dd className="mt-2 max-w-[46ch] text-ink-soft">{signal.description}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

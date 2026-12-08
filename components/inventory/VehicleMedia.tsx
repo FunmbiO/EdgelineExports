@@ -18,28 +18,23 @@ export default function VehicleMedia({
 
   if (primaryImage) {
     return (
-      <div className={`overflow-hidden bg-card ${className}`}>
+      <div className={`overflow-hidden bg-placeholder ${className}`}>
         <Image
           src={primaryImage.url}
           alt={vehicleImageAlt(vehicle, 0, 1, primaryImage.alt)}
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="zoom-img object-cover"
         />
       </div>
     );
   }
 
+  // No photograph yet: a quiet frame with the car's name as a caption.
   return (
-    <div
-      className={`flex items-center justify-center overflow-hidden bg-card ${className}`}
-    >
-      <div
-        className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(196,30,42,0.35),transparent_60%)]"
-        aria-hidden="true"
-      />
-      <p className="relative px-4 text-center font-display text-2xl leading-tight text-card-foreground/70">
+    <div className={`overflow-hidden bg-placeholder ${className}`}>
+      <p className="absolute bottom-0 left-0 px-4 py-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-soft">
         {getVehicleTitle(vehicle)}
       </p>
     </div>

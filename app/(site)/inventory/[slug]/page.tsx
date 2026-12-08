@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import VehicleGallery from "@/components/inventory/VehicleGallery";
-import TrustSignals from "@/components/inventory/TrustSignals";
 import VehicleRequestDialog from "@/components/inventory/VehicleRequestDialog";
-import CarCard from "@/components/inventory/CarCard";
+import CarGrid from "@/components/inventory/CarGrid";
 import JsonLd from "@/components/seo/JsonLd";
 import {
   getRedirectedVehicleSlug,
@@ -89,12 +88,17 @@ export default async function VehicleDetailPage({
     price: vehicle.price,
   };
 
+  const priceText = hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest;
+  const statusLabel = isSold ? t.inventoryFilters.sold : isReserved ? t.inventory.reserved : t.inventoryFilters.available;
+  const headLabel = vehicle.badge && !isSold ? `${vehicle.badge} · ${statusLabel}` : statusLabel;
+  const assurances = [t.trustSignals.inspectionTitle, t.trustSignals.historyTitle, t.trustSignals.deliveryTitle];
+
   return (
     <div className="bg-surface">
       <JsonLd data={buildVehicleJsonLd(vehicle)} />
 
-      <div className="border-b border-theme-border px-4 py-10 md:px-8 md:py-14">
-        <div className="mx-auto max-w-7xl">
+      <div className="site-wrap">
+        <div className="pt-6">
           <Breadcrumbs
             crumbs={[
               { name: t.footer.home, path: "/" },
@@ -102,93 +106,46 @@ export default async function VehicleDetailPage({
               { name: title, path: vehiclePath(vehicle) },
             ]}
           />
-          <p className="mt-6 font-condensed text-sm uppercase tracking-[0.3em] text-edgeline-red">
-            {isSold ? t.inventoryFilters.sold : t.pageHeaders.inventory.label}
-          </p>
-          <h1 className="mt-2 text-balance font-heading text-4xl text-surface-foreground sm:text-5xl md:text-6xl">
+        </div>
+
+        <div className="pb-8 pt-8 sm:pt-12">
+          <p className="ui-label">{headLabel}</p>
+          <h1 className="mt-2 font-serif text-[clamp(2.2rem,5.6vw,4.2rem)] font-light leading-[1.02] tracking-[-0.015em] text-ink">
             {title}
           </h1>
+          <p className="mt-2 text-ink-muted">
+            {formatMileage(vehicle.mileage)}
+            {vehicle.color ? ` · ${vehicle.color}` : ""}
+          </p>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8">
         {isSold && (
           <div
             role="status"
-            className="edge-accent-left mb-10 flex flex-col gap-4 border border-theme-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between"
+            className="mb-10 flex flex-col gap-5 border-b border-t border-b-line border-t-ink py-6 sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
-              <h2 className="font-condensed text-sm uppercase tracking-wider text-card-foreground">
-                {t.inventory.soldTitle}
-              </h2>
-              <p className="mt-1 max-w-2xl font-body text-sm text-card-foreground/70">{t.inventory.soldBody}</p>
+              <h2 className="font-serif text-2xl font-light text-ink">{t.inventory.soldTitle}</h2>
+              <p className="mt-1 max-w-2xl text-ink-soft">{t.inventory.soldBody}</p>
             </div>
-            <Link
-              href="/source-a-car"
-              className="shrink-0 bg-edgeline-red px-6 py-3 text-center font-condensed text-sm uppercase tracking-wider text-edgeline-white transition-colors hover:bg-edgeline-red-dark"
-            >
+            <Link href="/source-a-car" className="btn btn-primary shrink-0">
               {t.inventory.sourceSimilar}
             </Link>
           </div>
         )}
 
-        {/* grid-cols-1 (not the implicit auto column) lets the gallery's
-            thumbnail strip scroll instead of widening the page on phones. */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-          <VehicleGallery vehicle={galleryVehicle} />
-
+        {/* minmax(0, …) lets the gallery's thumbnail strip scroll instead of
+            widening the page on phones. */}
+        <div className="grid grid-cols-1 items-start gap-12 pb-16 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-20">
           <div className="min-w-0">
-            <p className="font-body text-surface-foreground/60">
-              {formatMileage(vehicle.mileage)}
-              {vehicle.color ? ` · ${vehicle.color}` : ""}
-            </p>
-            <p
-              className={`mt-2 font-display text-4xl ${
-                isSold ? "text-surface-foreground/40 line-through" : "text-edgeline-red"
-              }`}
-            >
-              {hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
-            </p>
-
-            {isReserved && (
-              <div className="mt-6 border border-theme-border p-4">
-                <p className="font-condensed text-xs uppercase tracking-wider text-surface-foreground">
-                  {t.inventory.reservedTitle}
-                </p>
-                <p className="mt-1 font-body text-sm text-surface-foreground/70">{t.inventory.reservedBody}</p>
-              </div>
-            )}
-
-            {specEntries.length > 0 && (
-              <section aria-labelledby="specifications-heading" className="mt-8 border-t border-theme-border pt-8">
-                <h2
-                  id="specifications-heading"
-                  className="font-condensed text-sm uppercase tracking-wider text-surface-foreground"
-                >
-                  {t.inventory.specifications}
-                </h2>
-                <dl className="mt-4 grid grid-cols-2 gap-4">
-                  {specEntries.map(([key, value]) => (
-                    <div key={key}>
-                      <dt className="font-condensed text-xs uppercase tracking-wider text-surface-foreground/50">
-                        {specLabel(key)}
-                      </dt>
-                      <dd className="mt-1 font-body text-surface-foreground">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+            <VehicleGallery vehicle={galleryVehicle} />
 
             {vehicle.description && (
-              <section aria-labelledby="overview-heading" className="mt-8">
-                <h2
-                  id="overview-heading"
-                  className="font-condensed text-sm uppercase tracking-wider text-surface-foreground"
-                >
+              <section aria-labelledby="overview-heading" className="mt-12">
+                <h2 id="overview-heading" className="font-serif text-3xl font-light text-ink">
                   {t.inventory.overview}
                 </h2>
-                <div className="mt-3 space-y-4 font-body text-surface-foreground/70">
+                <div className="mt-4 max-w-[60ch] space-y-4 text-ink-soft">
                   {vehicle.description
                     .split(/\n{2,}/)
                     .map((paragraph) => paragraph.trim())
@@ -200,47 +157,83 @@ export default async function VehicleDetailPage({
               </section>
             )}
 
-            {!isSold && (
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} />
-                <VehicleRequestDialog kind="report" locale={locale} vehicle={inquiryVehicle} />
-              </div>
+            {specEntries.length > 0 && (
+              <section aria-labelledby="specifications-heading" className="mt-12">
+                <h2 id="specifications-heading" className="font-serif text-3xl font-light text-ink">
+                  {t.inventory.specifications}
+                </h2>
+                <dl className="mt-4">
+                  {specEntries.map(([key, value], index) => (
+                    <div
+                      key={key}
+                      className={`flex justify-between gap-4 border-t py-3.5 ${index === 0 ? "border-ink" : "border-line"}`}
+                    >
+                      <dt className="ui-label pt-0.5">{specLabel(key)}</dt>
+                      <dd className="text-right text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             )}
           </div>
-        </div>
 
-        <div className="mt-16">
-          <TrustSignals />
+          <aside aria-label={title} className="border-t border-ink pt-5 lg:sticky lg:top-24">
+            <p className="ui-label">{statusLabel}</p>
+            <p
+              className={`mb-5 mt-2.5 font-serif text-[clamp(2.4rem,4vw,3.4rem)] font-normal leading-none tabular-nums ${
+                isSold ? "text-ink-muted line-through" : "text-edgeline-red"
+              }`}
+            >
+              {priceText}
+            </p>
+
+            {isReserved && (
+              <div className="mb-4 border-t border-line pt-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">{t.inventory.reservedTitle}</p>
+                <p className="mt-1 text-sm text-ink-soft">{t.inventory.reservedBody}</p>
+              </div>
+            )}
+
+            {!isSold && (
+              <div className="flex flex-col gap-2.5">
+                {/* On phones the inquiry button lives in the bar at the foot of the page. */}
+                <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} triggerClassName="hidden w-full lg:inline-flex" />
+                <VehicleRequestDialog kind="report" locale={locale} vehicle={inquiryVehicle} triggerClassName="w-full" />
+              </div>
+            )}
+
+            <ul className="mt-6 text-sm text-ink-soft">
+              {assurances.map((item) => (
+                <li key={item} className="border-t border-line py-3">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <Link href="/inventory" className="tlink">
+              {t.inventory.backToInventory}
+            </Link>
+          </aside>
         </div>
 
         {similarVehicles.length > 0 && (
-          <section aria-labelledby="similar-heading" className="mt-16">
-            <p className="font-condensed text-sm uppercase tracking-[0.3em] text-edgeline-red">
-              {t.inventory.similarEyebrow}
-            </p>
-            <h2 id="similar-heading" className="mt-2 font-display text-3xl text-surface-foreground">
+          <section aria-labelledby="similar-heading" className="border-t border-line pb-20 pt-14 sm:pb-28 sm:pt-20">
+            <p className="ui-label mb-2.5">{t.inventory.similarEyebrow}</p>
+            <h2 id="similar-heading" className="site-h2">
               {isSold ? t.inventory.similarTitleSold : t.inventory.similarTitle}
             </h2>
-            <div
-              className="mt-8 grid gap-5"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}
-            >
-              {similarVehicles.map((similar) => (
-                <CarCard key={similar.id} vehicle={similar} />
-              ))}
+            <div className="mt-10">
+              <CarGrid vehicles={similarVehicles} />
             </div>
           </section>
         )}
-
-        <div className="mt-12">
-          <Link
-            href="/inventory"
-            className="font-condensed text-sm uppercase tracking-wider text-surface-foreground/60 hover:text-edgeline-red"
-          >
-            {t.inventory.backToInventory}
-          </Link>
-        </div>
       </div>
+
+      {!isSold && (
+        <div className="sticky bottom-0 z-40 flex items-center gap-4 border-t border-ink bg-surface px-5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 lg:hidden">
+          <p className="flex-none font-serif text-2xl leading-none tabular-nums text-edgeline-red">{priceText}</p>
+          <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} triggerClassName="min-h-[46px] flex-1 px-3" />
+        </div>
+      )}
     </div>
   );
 }

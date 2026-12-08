@@ -26,25 +26,25 @@ export default async function Pagination({
   };
 
   return (
-    <nav className="mt-10 flex items-center justify-center gap-4 font-condensed text-sm uppercase tracking-wider">
+    <nav aria-label="Pagination" className="mt-14 flex items-center gap-8 border-t border-line pt-5 text-xs font-semibold uppercase tracking-[0.16em]">
       {page > 1 ? (
-        <Link href={hrefFor(page - 1)} className="text-surface-foreground/70 hover:text-edgeline-red">
+        <Link href={hrefFor(page - 1)} className="inline-flex min-h-[44px] items-center text-ink hover:text-[color:var(--red-text)]">
           {t.inventory.prev}
         </Link>
       ) : (
-        <span className="text-surface-foreground/20">{t.inventory.prev}</span>
+        <span aria-disabled="true" className="inline-flex min-h-[44px] items-center text-ink-muted">{t.inventory.prev}</span>
       )}
 
-      <span className="text-surface-foreground/50">
+      <span className="order-first mr-auto font-serif text-lg font-normal normal-case tracking-normal text-ink tabular-nums">
         {t.inventory.pageOf.replace("{page}", String(page)).replace("{total}", String(totalPages))}
       </span>
 
       {page < totalPages ? (
-        <Link href={hrefFor(page + 1)} className="text-surface-foreground/70 hover:text-edgeline-red">
+        <Link href={hrefFor(page + 1)} className="inline-flex min-h-[44px] items-center text-ink hover:text-[color:var(--red-text)]">
           {t.inventory.next}
         </Link>
       ) : (
-        <span className="text-surface-foreground/20">{t.inventory.next}</span>
+        <span aria-disabled="true" className="inline-flex min-h-[44px] items-center text-ink-muted">{t.inventory.next}</span>
       )}
     </nav>
   );

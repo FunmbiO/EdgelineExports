@@ -67,22 +67,17 @@ export default function VehicleGallery({
 
   if (images.length === 0) {
     return (
-      <div className="relative aspect-[4/3] overflow-hidden bg-card">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(196,30,42,0.35),transparent_60%)]" aria-hidden="true" />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <p className="px-4 text-center font-display text-2xl leading-tight text-card-foreground/70">
-            {vehicle.year}
-            <br />
-            {vehicle.make} {vehicle.model}
-          </p>
-        </div>
+      <div className="relative aspect-[4/3] overflow-hidden bg-placeholder">
+        <p className="absolute bottom-0 left-0 px-4 py-3.5 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-soft">
+          {label}
+        </p>
         <StatusTag vehicle={vehicle} />
       </div>
     );
   }
 
   const arrow =
-    "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center bg-edgeline-black/60 text-edgeline-white backdrop-blur-sm transition hover:bg-edgeline-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-0 sm:flex";
+    "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center bg-surface text-ink transition-colors hover:bg-ink hover:text-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-0 sm:flex";
 
   return (
     <div
@@ -105,7 +100,7 @@ export default function VehicleGallery({
           ref={trackRef}
           tabIndex={0}
           aria-label="Photos — swipe or use the arrow keys"
-          className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-card [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edgeline-red [&::-webkit-scrollbar]:hidden"
+          className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-placeholder [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink [&::-webkit-scrollbar]:hidden"
         >
           {images.map((img, index) => (
             <div
@@ -131,7 +126,7 @@ export default function VehicleGallery({
 
         {images.length > 1 && (
           <>
-            <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className={`${arrow} left-3`}>
+            <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className={`${arrow} left-0`}>
               <Chevron direction="left" />
             </button>
             <button
@@ -139,11 +134,11 @@ export default function VehicleGallery({
               onClick={() => goTo(active + 1)}
               disabled={active === images.length - 1}
               aria-label="Next photo"
-              className={`${arrow} right-3`}
+              className={`${arrow} right-0`}
             >
               <Chevron direction="right" />
             </button>
-            <div className="pointer-events-none absolute bottom-3 right-3 bg-edgeline-black/70 px-2 py-1 font-condensed text-xs tabular-nums text-edgeline-white" aria-live="polite">
+            <div className="pointer-events-none absolute bottom-0 right-0 bg-surface px-3 py-2 text-[11px] font-semibold tabular-nums tracking-[0.16em] text-ink" aria-live="polite">
               {active + 1} / {images.length}
             </div>
           </>
@@ -151,7 +146,7 @@ export default function VehicleGallery({
       </div>
 
       {images.length > 1 && (
-        <div ref={thumbsRef} className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <div ref={thumbsRef} className="mt-3 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
           {images.map((img, index) => (
             <button
               key={img.url}
@@ -159,8 +154,8 @@ export default function VehicleGallery({
               onClick={() => goTo(index)}
               aria-label={`Show photo ${index + 1}`}
               aria-current={index === active ? "true" : undefined}
-              className={`relative h-14 w-20 shrink-0 overflow-hidden border-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-edgeline-red sm:h-16 sm:w-24 ${
-                index === active ? "border-edgeline-red" : "border-transparent opacity-75 hover:opacity-100"
+              className={`relative h-14 w-20 shrink-0 overflow-hidden border-b-2 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:h-16 sm:w-24 ${
+                index === active ? "border-ink" : "border-transparent opacity-60 hover:opacity-100"
               }`}
             >
               <Image src={img.url} alt="" fill sizes="96px" loading="lazy" className="object-cover" />

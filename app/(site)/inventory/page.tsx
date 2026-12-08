@@ -112,13 +112,19 @@ export default async function InventoryPage({
         ]}
       />
 
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 md:px-8">
-        {featuredVehicle && <PickOfTheWeek vehicle={featuredVehicle} />}
+      <div className="site-wrap pb-20 pt-10 sm:pb-28 sm:pt-14">
+        {featuredVehicle && (
+          <div className="mb-14 sm:mb-20">
+            <PickOfTheWeek vehicle={featuredVehicle} />
+          </div>
+        )}
 
         <FilterBar active={filter} />
 
         <h2 className="sr-only">{t.pageHeaders.inventory.title}</h2>
-        <CarGrid vehicles={vehicles} filtered={filter !== "all"} />
+        <div className="mt-10 sm:mt-12">
+          <CarGrid vehicles={vehicles} filtered={filter !== "all"} />
+        </div>
 
         <Pagination page={page} totalPages={totalPages} filter={filter} />
       </div>
