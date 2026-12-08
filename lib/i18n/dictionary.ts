@@ -26,8 +26,6 @@ const dictionary = {
       sellToUs: "Sell To Us",
       contact: "Contact",
       nationwideDelivery: "Serving Canada & the United States",
-      privacyPolicy: "Privacy Policy",
-      termsOfService: "Terms of Service",
       rightsReserved: "All rights reserved.",
     },
     hero: {
@@ -89,6 +87,8 @@ const dictionary = {
     inventory: {
       viewDetails: "View Details",
       noResults: "No vehicles match this filter right now.",
+      showAll: "Show all vehicles",
+      noResultsSource: "Looking for something specific? We'll find it for you.",
       pickOfWeek: "Pick of the Week",
       backToInventory: "← Back to Inventory",
       prev: "← Prev",
@@ -261,8 +261,6 @@ const dictionary = {
       sellToUs: "Vendez-nous",
       contact: "Contact",
       nationwideDelivery: "Au service du Canada et des États-Unis",
-      privacyPolicy: "Politique de Confidentialité",
-      termsOfService: "Conditions d'Utilisation",
       rightsReserved: "Tous droits réservés.",
     },
     hero: {
@@ -324,6 +322,8 @@ const dictionary = {
     inventory: {
       viewDetails: "Voir les Détails",
       noResults: "Aucune voiture ne correspond à ce filtre pour le moment.",
+      showAll: "Voir tous les véhicules",
+      noResultsSource: "Vous cherchez un modèle précis ? Nous le trouvons pour vous.",
       pickOfWeek: "Le Choix de la Semaine",
       backToInventory: "← Retour à l'Inventaire",
       prev: "← Précédent",

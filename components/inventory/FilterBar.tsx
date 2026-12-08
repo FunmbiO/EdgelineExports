@@ -8,14 +8,16 @@ export default async function FilterBar({ active }: { active: InventoryFilter })
   const t = getDictionary(locale);
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <nav aria-label="Filter inventory" className="flex flex-wrap gap-2">
       {INVENTORY_FILTERS.map((filter) => {
         const isActive = filter.value === active;
         return (
           <Link
             key={filter.value}
             href={filter.value === "all" ? "/inventory" : `/inventory?filter=${filter.value}`}
-            className={`px-4 py-2 font-condensed text-sm uppercase tracking-wider transition-colors ${
+            scroll={false}
+            aria-current={isActive ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center px-4 font-condensed text-sm uppercase tracking-wider transition-colors ${
               isActive
                 ? "bg-edgeline-red text-edgeline-white"
                 : "border border-theme-border text-surface-foreground/70 hover:border-edgeline-red hover:text-edgeline-red"
@@ -25,6 +27,6 @@ export default async function FilterBar({ active }: { active: InventoryFilter })
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

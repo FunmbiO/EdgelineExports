@@ -23,10 +23,6 @@ export default async function Footer() {
     { href: "/sell-your-car", label: t.footer.sellToUs },
   ];
 
-  const LEGAL_LINKS = [
-    { href: "#", label: t.footer.privacyPolicy },
-    { href: "#", label: t.footer.termsOfService },
-  ];
 
   return (
     <footer className="edge-accent-top bg-surface text-surface-foreground/70">
@@ -72,7 +68,7 @@ export default async function Footer() {
           </h2>
           <ul className="mt-4 space-y-2 text-sm">
             <li>
-              <a href={`mailto:${CONTACT.email}`} className="hover:text-edgeline-red">
+              <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
                 {CONTACT.email}
               </a>
             </li>
@@ -105,13 +101,6 @@ export default async function Footer() {
           <p>
             &copy; {new Date().getFullYear()} {SITE_NAME}. {t.footer.rightsReserved}
           </p>
-          <div className="flex gap-4">
-            {LEGAL_LINKS.map((link) => (
-              <Link key={link.label} href={link.href} className="hover:text-edgeline-red">
-                {link.label}
-              </Link>
-            ))}
-          </div>
         </div>
       </div>
     </footer>

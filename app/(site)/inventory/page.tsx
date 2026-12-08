@@ -118,7 +118,7 @@ export default async function InventoryPage({
         <FilterBar active={filter} />
 
         <h2 className="sr-only">{t.pageHeaders.inventory.title}</h2>
-        <CarGrid vehicles={vehicles} />
+        <CarGrid vehicles={vehicles} filtered={filter !== "all"} />
 
         <Pagination page={page} totalPages={totalPages} filter={filter} />
       </div>

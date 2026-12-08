@@ -31,7 +31,7 @@ export default async function ContactPage() {
               </h2>
               <ul className="mt-4 space-y-2 font-body text-surface-foreground/80">
                 <li>
-                  <a href={`mailto:${CONTACT.email}`} className="hover:text-edgeline-red">
+                  <a href={`mailto:${CONTACT.email}`} className="[overflow-wrap:anywhere] hover:text-edgeline-red">
                     {CONTACT.email}
                   </a>
                 </li>
