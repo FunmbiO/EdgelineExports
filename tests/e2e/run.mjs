@@ -36,7 +36,9 @@ const env = {
   E2E_MOCK_URL: MOCK_URL,
 };
 // Keep test builds free of analytics and real provider keys.
-for (const key of ["VERCEL", "ANTHROPIC_API_KEY", "RESEND_API_KEY", "NEXT_PUBLIC_GA_MEASUREMENT_ID"]) delete env[key];
+for (const key of ["VERCEL", "ANTHROPIC_API_KEY", "RESEND_API_KEY", "RESEND_BASE_URL", "ADMIN_EMAILS", "NEXT_PUBLIC_GA_MEASUREMENT_ID"]) delete env[key];
+// Emails go to the mock's Resend endpoint, so tests can read what was sent.
+Object.assign(env, { RESEND_API_KEY: "re_test_key", RESEND_BASE_URL: MOCK_URL, RESEND_FROM_EMAIL: "leads@edgeline.test", EDGELINE_TEAM_EMAIL: "inbox@edgeline.test" });
 if (!env.PW_CHROMIUM_PATH && fs.existsSync("/opt/pw-browsers/chromium")) env.PW_CHROMIUM_PATH = "/opt/pw-browsers/chromium";
 if (env.PW_CHROMIUM_PATH) process.env.PW_CHROMIUM_PATH = env.PW_CHROMIUM_PATH; // used by makeFixtures
 

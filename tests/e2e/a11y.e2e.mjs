@@ -41,8 +41,10 @@ for (const browserName of BROWSERS) {
       for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
         const context = await newContext(browser, { viewport });
         const page = await context.newPage();
-        await goto(page, "/admin/login");
-        for (const v of await axeViolations(page)) failures.push(`${viewport.width} /admin/login: ${v}`);
+        for (const path of ["/admin/login", "/admin/forgot-password", "/admin/reset-password"]) {
+          await goto(page, path);
+          for (const v of await axeViolations(page)) failures.push(`${viewport.width} ${path}: ${v}`);
+        }
         await login(page);
         for (const path of ADMIN_PAGES) {
           await goto(page, path);

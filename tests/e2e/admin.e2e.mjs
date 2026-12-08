@@ -25,11 +25,11 @@ for (const browserName of BROWSERS) {
       assert.equal(url.searchParams.get("next"), "/admin/leads?status=new");
 
       await page.getByLabel(/email/i).fill(TEST_ADMIN.email);
-      await page.getByLabel(/password/i).fill("wrong-password");
+      await page.getByLabel("Password", { exact: true }).fill("wrong-password");
       await page.getByRole("button", { name: /sign in/i }).click();
       await page.getByText(/email and password don't match/i).waitFor();
 
-      await page.getByLabel(/password/i).fill(TEST_ADMIN.password);
+      await page.getByLabel("Password", { exact: true }).fill(TEST_ADMIN.password);
       await page.getByRole("button", { name: /sign in/i }).click();
       await page.waitForURL(`${BASE_URL}/admin/leads?status=new`);
       await context.close();
@@ -42,7 +42,7 @@ for (const browserName of BROWSERS) {
       await context.clearCookies();
       await goto(page, `/admin/login?next=${encodeURIComponent("https://example.com/")}`);
       await page.getByLabel(/email/i).fill(TEST_ADMIN.email);
-      await page.getByLabel(/password/i).fill(TEST_ADMIN.password);
+      await page.getByLabel("Password", { exact: true }).fill(TEST_ADMIN.password);
       await page.getByRole("button", { name: /sign in/i }).click();
       await page.waitForURL((u) => u.pathname.startsWith("/admin/") && u.pathname !== "/admin/login");
       assert.equal(new URL(page.url()).origin, BASE_URL);

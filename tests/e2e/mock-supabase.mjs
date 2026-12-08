@@ -21,6 +21,12 @@ const FIXTURE_DIR = path.join(here, ".fixtures");
 let db = buildSeed(ORIGIN);
 const files = new Map(); // "bucket/path" -> { type, data }
 const sessions = new Map(); // access token -> user
+const refreshTokens = new Map(); // refresh token -> { sessionId, method }
+const accessSessions = new Map(); // access token -> { sessionId, method }
+const recoveryTokens = new Map(); // hashed token -> email
+let adminPassword = TEST_ADMIN.password;
+let adminUser = structuredClone(TEST_ADMIN.user);
+let outbox = []; // emails "sent" through the Resend API (RESEND_BASE_URL points here)
 
 // ------------------------------------------------------------------
 // Helpers
@@ -53,19 +59,31 @@ function base64url(input) {
   return Buffer.from(input).toString("base64url");
 }
 
-function makeSession(user) {
+// Like Supabase: a session keeps its id across refreshes, and the token's
+// amr claim records how it started ("password", or "otp" from a reset link).
+function makeSession(user, { sessionId = crypto.randomUUID(), method = "password" } = {}) {
   const now = Math.floor(Date.now() / 1000);
-  const payload = { sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp: now + 3600, iat: now };
+  const payload = {
+    sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp: now + 3600, iat: now,
+    session_id: sessionId, amr: [{ method, timestamp: now }], app_metadata: user.app_metadata,
+  };
   const token = `${base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${base64url(JSON.stringify(payload))}.${base64url(crypto.randomBytes(16))}`;
   sessions.set(token, user);
+  accessSessions.set(token, { sessionId, method });
+  const refreshToken = crypto.randomUUID();
+  refreshTokens.set(refreshToken, { sessionId, method });
   return {
     access_token: token,
     token_type: "bearer",
     expires_in: 3600,
     expires_at: now + 3600,
-    refresh_token: crypto.randomUUID(),
+    refresh_token: refreshToken,
     user,
   };
+}
+
+function bearer(req) {
+  return String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
 }
 
 // ------------------------------------------------------------------
@@ -280,33 +298,95 @@ const server = http.createServer(async (req, res) => {
     if (p === "/__reset" && req.method === "POST") {
       db = buildSeed(ORIGIN);
       for (const key of [...files.keys()]) if (!key.startsWith("vehicle-images/fixtures/")) files.delete(key);
+      adminPassword = TEST_ADMIN.password;
+      adminUser = structuredClone(TEST_ADMIN.user);
+      recoveryTokens.clear();
+      outbox = [];
       return send(res, 200, { ok: true });
     }
     if (p === "/__db" && req.method === "GET") return send(res, 200, db);
     if (p === "/__health") return send(res, 200, { ok: true });
+    if (p === "/__outbox" && req.method === "GET") return send(res, 200, outbox);
+    if (p === "/__admin" && req.method === "GET") return send(res, 200, { user: adminUser, sessions: sessions.size });
+
+    // Resend API (emails)
+    if (p === "/emails" && req.method === "POST") {
+      const email = JSON.parse((await readBody(req)).toString() || "{}");
+      outbox.push(email);
+      return send(res, 200, { id: crypto.randomUUID() });
+    }
 
     // Auth
     if (p === "/auth/v1/token" && req.method === "POST") {
       const body = JSON.parse((await readBody(req)).toString() || "{}");
       if (url.searchParams.get("grant_type") === "password") {
-        if (body.email?.toLowerCase() === TEST_ADMIN.email && body.password === TEST_ADMIN.password) {
-          return send(res, 200, makeSession(TEST_ADMIN.user));
+        if (body.email?.toLowerCase() === adminUser.email && body.password === adminPassword) {
+          return send(res, 200, makeSession(adminUser));
         }
         return send(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", code: "invalid_credentials", msg: "Invalid login credentials" });
       }
-      if (url.searchParams.get("grant_type") === "refresh_token") return send(res, 200, makeSession(TEST_ADMIN.user));
+      if (url.searchParams.get("grant_type") === "refresh_token") {
+        const known = refreshTokens.get(body.refresh_token);
+        if (!known) return send(res, 400, { error: "invalid_grant", code: "refresh_token_not_found", msg: "Invalid Refresh Token" });
+        return send(res, 200, makeSession(adminUser, known));
+      }
       return send(res, 400, { error: "unsupported_grant_type" });
     }
+    if (p === "/auth/v1/verify" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      const email = recoveryTokens.get(body.token_hash);
+      if (body.type !== "recovery" || !email) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+      recoveryTokens.delete(body.token_hash);
+      return send(res, 200, makeSession(adminUser, { method: "otp" }));
+    }
     if (p === "/auth/v1/user") {
-      const token = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+      const token = bearer(req);
       const user = sessions.get(token);
       if (!user) return send(res, 401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" });
-      return send(res, 200, user);
+      if (req.method === "PUT") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        if (body.password !== undefined) {
+          if (body.password === adminPassword) return send(res, 422, { code: "same_password", error_code: "same_password", msg: "New password should be different from the old password." });
+          adminPassword = body.password;
+        }
+        adminUser = { ...adminUser, updated_at: new Date().toISOString() };
+        return send(res, 200, adminUser);
+      }
+      return send(res, 200, adminUser);
     }
     if (p === "/auth/v1/logout") {
-      const token = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-      sessions.delete(token);
+      const token = bearer(req);
+      if (url.searchParams.get("scope") === "others") {
+        const current = accessSessions.get(token)?.sessionId;
+        for (const [t, info] of accessSessions) if (info.sessionId !== current) { sessions.delete(t); accessSessions.delete(t); }
+        for (const [r, info] of refreshTokens) if (info.sessionId !== current) refreshTokens.delete(r);
+      } else {
+        sessions.delete(token);
+      }
       return send(res, 204, "");
+    }
+    if (p === "/auth/v1/admin/generate_link" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      if (body.email?.toLowerCase() !== adminUser.email) return send(res, 404, { code: "user_not_found", error_code: "user_not_found", msg: "User not found" });
+      const hashed = crypto.randomBytes(20).toString("hex");
+      recoveryTokens.set(hashed, adminUser.email);
+      return send(res, 200, {
+        ...adminUser,
+        action_link: `${ORIGIN}/auth/v1/verify?token=${hashed}&type=recovery`,
+        email_otp: "123456",
+        hashed_token: hashed,
+        redirect_to: "",
+        verification_type: "recovery",
+      });
+    }
+    const adminUserPath = p.match(/^\/auth\/v1\/admin\/users\/([^/]+)$/);
+    if (adminUserPath) {
+      if (adminUserPath[1] !== adminUser.id) return send(res, 404, { code: "user_not_found", msg: "User not found" });
+      if (req.method === "PUT") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        adminUser = { ...adminUser, ...(body.app_metadata ? { app_metadata: { ...body.app_metadata } } : {}) };
+      }
+      return send(res, 200, adminUser);
     }
 
     // REST

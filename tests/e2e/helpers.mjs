@@ -54,6 +54,22 @@ export async function readDb() {
   return (await fetch(`${MOCK_URL}/__db`)).json();
 }
 
+/** Emails the app sent (captured by the mock's Resend endpoint). */
+export async function outbox() {
+  return (await fetch(`${MOCK_URL}/__outbox`)).json();
+}
+
+/** Polls the outbox until an email matches, since sending happens after the response. */
+export async function waitForEmail(match, timeoutMs = 10_000) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const found = (await outbox()).filter(match);
+    if (found.length) return found;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("expected email was not sent");
+}
+
 export async function goto(page, path) {
   // The dev overlay or a slow first compile can abort a navigation; retry once.
   try {
@@ -66,7 +82,7 @@ export async function goto(page, path) {
 export async function login(page, next = "/admin/inventory") {
   await goto(page, `/admin/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel(/email/i).fill(TEST_ADMIN.email);
-  await page.getByLabel(/password/i).fill(TEST_ADMIN.password);
+  await page.getByLabel("Password", { exact: true }).fill(TEST_ADMIN.password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL((url) => url.pathname === next.split("?")[0]);
 }

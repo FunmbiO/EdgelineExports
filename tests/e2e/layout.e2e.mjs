@@ -17,6 +17,9 @@ const PUBLIC_PAGES = [
   "/sell-your-car",
   "/about",
   "/this-page-does-not-exist",
+  "/admin/login",
+  "/admin/forgot-password",
+  "/admin/reset-password",
 ];
 
 const ADMIN_PAGES = [
