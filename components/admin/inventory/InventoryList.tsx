@@ -231,7 +231,7 @@ export default function InventoryList({ rows: initialRows }: { rows: InventoryRo
             id="inventory-sort"
             value={sort}
             onChange={(e) => updateParams({ sort: e.target.value })}
-            className={`${selectClass} w-auto shrink-0`}
+            className={`${selectClass} !w-auto shrink-0`}
           >
             {Object.entries(SORTS).map(([key, s]) => (
               <option key={key} value={key}>

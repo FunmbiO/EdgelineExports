@@ -1109,7 +1109,7 @@ export default function PostGenerator({
                   <li key={i} className="flex gap-2">
                     <input
                       aria-label={`Spec ${i + 1} label`}
-                      className={`${inputClass} w-2/5`}
+                      className={`${inputClass} !w-2/5`}
                       value={row.label}
                       maxLength={20}
                       onChange={(e) => setContent({ ...content, specRows: content.specRows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)) })}
