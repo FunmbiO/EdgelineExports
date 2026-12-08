@@ -4,6 +4,7 @@
 // came from a visitor is escaped. Each email also has a plain-text version.
 
 import { BUSINESS_INBOX } from "@/lib/email/inbox";
+import type { RequestContext } from "@/lib/auth/request-context";
 import { EMAIL_LOGO } from "@/lib/email/logo";
 import { CONTACT, SITE_DISPLAY_DOMAIN, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/site";
 import { BUDGET_OPTIONS } from "@/lib/validations/sourcing";
@@ -224,8 +225,8 @@ function layout({
   title: string;
   preheader: string;
   content: string;
-  /** client: confirmations (with help strip) · team: notifications · personal: a written message */
-  audience: "client" | "team" | "personal";
+  /** client: confirmations (with help strip) · team: notifications · personal: a written message · security: account alerts */
+  audience: "client" | "team" | "personal" | "security";
 }): string {
   const instagram = SOCIAL.instagram
     ? ` &nbsp;&middot;&nbsp; <a href="${e(SOCIAL.instagram)}" style="color:#bdbdbd;text-decoration:none;">Instagram</a>`
@@ -234,6 +235,7 @@ function layout({
     client: `You're receiving this because you contacted ${SITE_NAME} through ${e(SITE_DISPLAY_DOMAIN)}.`,
     team: `Sent automatically by ${e(SITE_DISPLAY_DOMAIN)}. Reply to answer the customer directly.`,
     personal: `Sent by ${SITE_NAME}. Reply to this email to reach us directly.`,
+    security: `An automated security message about your ${SITE_NAME} dashboard account. We will never ask for your password by email.`,
   }[audience];
   // Invisible filler after the preheader stops clients pulling body text into the preview.
   const filler = "&#8199;&#65279;&#847; ".repeat(40);
@@ -911,5 +913,133 @@ export function customAdminEmail({ to, subject, message }: { to: string; subject
       ].join(""),
     }),
     text: textEmail([message.trim(), `The ${SITE_NAME} team`]),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Account security (dashboard sign-ins and passwords)
+// ---------------------------------------------------------------------------
+
+function contextRows(context: RequestContext): [string, string | null | undefined][] {
+  return [
+    ["When", context.when],
+    ["Device", context.device],
+    ["Location", context.location ? `${context.location} (approximate)` : null],
+    ["IP address", context.ip],
+  ];
+}
+
+/** The "if this was you" notice, with what to do if it wasn't. */
+function ignoreNotice(ifYou: string, ifNot: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td style="padding:18px 20px;background:${C.tint};border:1px solid ${C.line};">
+      <p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:23px;color:${C.ink};"><strong>If this was you,</strong> ${e(ifYou)}</p>
+      <p style="margin:0;font-family:${SANS};font-size:15px;line-height:23px;color:${C.body};"><strong style="color:${C.red};">If this wasn't you,</strong> ${e(ifNot)}</p>
+    </td>
+  </tr></table>`;
+}
+
+function textContext(context: RequestContext): string {
+  return textRows(contextRows(context));
+}
+
+export function signInAlertEmail({ to, context }: { to: string; context: RequestContext }): EmailMessage {
+  const resetHref = link(`/admin/forgot-password?email=${encodeURIComponent(to)}`);
+  return {
+    to,
+    subject: `New sign-in to your ${SITE_NAME} dashboard`,
+    html: layout({
+      title: "New sign-in",
+      preheader: `Your dashboard account was signed in to from ${context.device}${context.location ? ` near ${context.location}` : ""}.`,
+      audience: "security",
+      content: [
+        eyebrow("Security alert"),
+        heading("New sign-in to your dashboard"),
+        paragraph(`Your ${SITE_NAME} admin account <strong style="color:${C.ink};">${e(to)}</strong> was just signed in to.`),
+        spacer(8),
+        details(contextRows(context)),
+        spacer(28),
+        ignoreNotice(
+          "you can ignore this email. No action is needed.",
+          "reset your password right away. Resetting it signs out every other session.",
+        ),
+        spacer(28),
+        button("Reset password", resetHref),
+      ].join(""),
+    }),
+    text: textEmail([
+      `New sign-in to your ${SITE_NAME} dashboard (${to}).`,
+      textContext(context),
+      "If this was you, you can ignore this email. No action is needed.",
+      `If this wasn't you, reset your password right away (it signs out every other session): ${resetHref}`,
+    ]),
+  };
+}
+
+export function passwordResetEmail({ to, resetUrl, context }: { to: string; resetUrl: string; context: RequestContext }): EmailMessage {
+  return {
+    to,
+    subject: `Reset your ${SITE_NAME} dashboard password`,
+    html: layout({
+      title: "Reset your password",
+      preheader: "Use the link inside to choose a new password. If you didn't ask for this, ignore this email.",
+      audience: "security",
+      content: [
+        eyebrow("Password reset"),
+        heading("Reset your password"),
+        paragraph(`Someone asked to reset the password for the ${SITE_NAME} dashboard account <strong style="color:${C.ink};">${e(to)}</strong>. Use the button below to choose a new one.`),
+        spacer(8),
+        button("Choose a new password", resetUrl),
+        spacer(14),
+        `<p style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">This link works once and expires after a short time. If the button doesn't work, copy this address into your browser:<br><a href="${e(resetUrl)}" style="color:${C.muted};word-break:break-all;">${e(resetUrl)}</a></p>`,
+        spacer(28),
+        ignoreNotice(
+          "use the button above. The link works once.",
+          "you can safely ignore this email. Your password won't change, and nobody can use this link without access to your inbox.",
+        ),
+        spacer(28),
+        sectionLabel("Request details"),
+        details(contextRows(context)),
+      ].join(""),
+    }),
+    text: textEmail([
+      `Someone asked to reset the password for the ${SITE_NAME} dashboard account ${to}.`,
+      `Choose a new password (link works once and expires after a short time):\n${resetUrl}`,
+      "If this wasn't you, you can safely ignore this email. Your password won't change.",
+      textContext(context),
+    ]),
+  };
+}
+
+export function passwordChangedEmail({ to, context }: { to: string; context: RequestContext }): EmailMessage {
+  const resetHref = link(`/admin/forgot-password?email=${encodeURIComponent(to)}`);
+  return {
+    to,
+    subject: `Your ${SITE_NAME} dashboard password was changed`,
+    html: layout({
+      title: "Password changed",
+      preheader: "Your dashboard password was just changed. If this was you, ignore this email.",
+      audience: "security",
+      content: [
+        eyebrow("Security alert"),
+        heading("Your password was changed"),
+        paragraph(`The password for the ${SITE_NAME} dashboard account <strong style="color:${C.ink};">${e(to)}</strong> was just changed, and every other session was signed out.`),
+        spacer(8),
+        details(contextRows(context)),
+        spacer(28),
+        ignoreNotice(
+          "you can ignore this email. No action is needed.",
+          "reset your password immediately to lock the account again, and check who has access to your email inbox.",
+        ),
+        spacer(28),
+        button("Reset password", resetHref),
+      ].join(""),
+    }),
+    text: textEmail([
+      `The password for the ${SITE_NAME} dashboard account ${to} was just changed.`,
+      textContext(context),
+      "If this was you, you can ignore this email. No action is needed.",
+      `If this wasn't you, reset your password immediately: ${resetHref}`,
+    ]),
   };
 }

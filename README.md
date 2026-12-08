@@ -77,7 +77,13 @@ Results are cached for 30 days per normalised vehicle name; usage is rate-limite
 
 **Generate For Sale Post** / **Generate Sold Post** open a studio that builds a 4:5 (1080×1350) or 1:1 (1080×1080) carousel from the listing photos: branded cover, photo slides, optional specs and contact slides (up to 20 slides; at least 5 when the listing has 5+ photos). You can include/exclude and reorder photos, pick the cover, switch fill/fit, zoom and drag to reposition, and edit every text. Downloads: a ZIP (`<slug>-<type>/01-cover.jpg … caption.txt`), all slides, the current slide, or the device share sheet. The caption is written from listing data; **Refine with AI** optionally polishes it and is rejected if it adds figures not on the listing. Generating a post never changes the listing's status.
 
-## SEO
+### Dashboard sign-in security
+
+- **Show/hide password:** the eye button in each password field.
+- **New sign-in alerts:** the first time a new session opens the dashboard after a password sign-in, the account's email gets a "New sign-in" alert (time, device, approximate location, IP) with *"If this was you, you can ignore this email"* and a reset button. Each session alerts once; the last alerted session id is kept in the user's `app_metadata.last_sign_in_alert_session`.
+- **Forgot password:** *Forgot password?* on the sign-in page emails a branded one-time reset link (`/api/auth/password-reset`, built with Supabase `auth.admin.generateLink`). The response is the same whether or not the address has an account. The token is only spent when the new password is submitted, so mail scanners that pre-open links can't use it up. Saving a new password signs out every other session and sends a "password changed" confirmation.
+- All three emails need Resend configured (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). When `ADMIN_EMAILS` is set, only those addresses can request a reset.
+
 
 - Per-vehicle titles, descriptions, canonical URLs, Open Graph images and `Car` structured data (offer only when a price is shown); `Organization`, `WebSite`, `BreadcrumbList` and `ItemList` elsewhere.
 - `/sitemap.xml` (with listing images) and `/robots.txt`; admin and API routes send `X-Robots-Tag: noindex`.

@@ -1,10 +1,12 @@
 "use client";
 
-import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Field, inputClass } from "@/components/admin/ui/ui";
+import PasswordInput from "@/components/admin/ui/PasswordInput";
+import AuthLayout, { AuthError, authLinkClass } from "@/components/admin/auth/AuthLayout";
 
 function friendlyAuthError(message: string): string {
   if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again.";
@@ -16,8 +18,9 @@ function friendlyAuthError(message: string): string {
 
 function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next");
-  const [email, setEmail] = useState("");
+  const params = useSearchParams();
+  const next = params.get("next");
+  const [email, setEmail] = useState(params.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,62 +41,51 @@ function LoginForm() {
     }
   };
 
+  const forgotHref = `/admin/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`;
+
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm">
-      <Image src="/brand/edgeline-logo-white.png" alt="Edgeline Exports" width={501} height={145} className="h-9 w-auto" priority />
-      <h1 className="mt-8 font-body text-xl font-semibold text-white">Sign in to the dashboard</h1>
-      <p className="mt-1 font-body text-sm text-white/55">Manage inventory, leads and posts.</p>
-
-      <div className="mt-8 space-y-5">
-        <Field id="email" label="Email">
-          <input
-            id="email"
-            type="email"
-            inputMode="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field id="password" label="Password">
-          <input
+    <AuthLayout title="Sign in to the dashboard" description="Manage inventory, leads and posts.">
+      <form onSubmit={onSubmit} className="mt-8">
+        <div className="space-y-5">
+          <Field id="email" label="Email">
+            <input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field
             id="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+            label="Password"
+            labelAside={
+              <Link href={forgotHref} className={authLinkClass}>
+                Forgot password?
+              </Link>
+            }
+          >
+            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        </div>
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-md border border-red-400/30 bg-red-500/[0.08] px-3 py-2.5 font-body text-sm text-red-100">
-          {error}
-        </p>
-      )}
+        {error && <AuthError>{error}</AuthError>}
 
-      <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="mt-6 w-full">
-        {isSubmitting ? "Signing in…" : "Sign in"}
-      </Button>
-      <p className="mt-8 text-center font-body text-[13px] text-white/55">
-        <a href="/" className="underline decoration-white/20 underline-offset-2 hover:text-white/70">
-          Back to edgelineexports.com
-        </a>
-      </p>
-    </form>
+        <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="mt-6 w-full">
+          {isSubmitting ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }
 
 export default function AdminLoginPage() {
   return (
-    <main className="admin-shell flex min-h-dvh items-center justify-center px-6 py-12">
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-    </main>
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }
