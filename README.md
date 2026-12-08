@@ -38,7 +38,28 @@ npm run build      # production build
 npm run lint       # ESLint
 npm run typecheck  # TypeScript, no emit
 npm test           # unit tests (node:test via tsx)
+npm run test:e2e   # end-to-end tests in a real browser (see below)
 ```
+
+### End-to-end tests
+
+`npm run test:e2e` builds the app into `.next-e2e/` against an in-memory
+stand-in for Supabase (`tests/e2e/mock-supabase.mjs`, seeded from
+`tests/e2e/seed.mjs`), starts it, and drives it with Playwright. It never
+touches the real Supabase project, sends no email and calls no AI provider.
+
+It covers: no sideways scrolling on any public or admin page at ten
+viewports from 320×568 to 1920×1080; the inquiry and report dialogs
+(reachable on a 320×568 phone, focus handling, error recovery); gallery
+navigation; admin sign-in redirects, the mobile drawer, status changes with
+Undo, form validation and expired sessions; the post generator's download
+buttons at every viewport, exported JPEG dimensions and ZIP contents; and an
+axe-core WCAG 2.2 AA scan in both themes and the dashboard.
+
+Options: `E2E_BROWSERS=chromium,webkit,firefox` (each engine must be
+installed for Playwright, e.g. `npx playwright install webkit firefox`),
+`E2E_SKIP_BUILD=1` to reuse the last build, `E2E_ONLY=<file part>` to run one
+file. Server logs go to `test-results/`.
 
 ## Admin features
 
@@ -82,8 +103,19 @@ lib/seo/                Metadata, JSON-LD, sitemap helpers
 lib/social/             Carousel planning, rendering, captions, export
 lib/supabase/           Browser / server / admin Supabase clients
 supabase/               SQL migrations + seed data
-tests/                  Unit tests
+tests/                  Unit tests; tests/e2e/ end-to-end suite + Supabase mock
 ```
+
+## Analytics
+
+- **Vercel Web Analytics** (page views) and **Speed Insights** (real-user
+  Core Web Vitals) are installed with the official `@vercel/analytics` and
+  `@vercel/speed-insights` packages. They load only on Vercel deployments and
+  start collecting once each is **enabled for the project in the Vercel
+  dashboard** (Project → Analytics, Project → Speed Insights). Both are
+  cookieless; `/admin` is never reported and query strings are stripped
+  before sending, so search terms and form data are not collected.
+- Google Analytics 4 loads only when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set.
 
 ## Deploying
 

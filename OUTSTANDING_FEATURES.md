@@ -3,6 +3,36 @@
 Running list of things that are deliberately deferred, simplified, or not yet
 verified live, by the sprint they came up in. Updated as each sprint lands.
 
+## Production-Readiness Pass (Dec 2026)
+
+Verified locally against the Supabase mock: typecheck, lint, 50 unit tests,
+24 end-to-end tests (Chromium), clean production build, Lighthouse and
+axe-core.
+
+- [ ] Enable **Web Analytics** and **Speed Insights** for the project in the
+  Vercel dashboard; the code is in place but collects nothing until then.
+  Speed Insights on the Hobby plan has a monthly data-point allowance.
+- [ ] Custom analytics events (e.g. "inquiry submitted") were not added:
+  Vercel custom events need a Pro plan. Page views and Web Vitals work on
+  any plan.
+- [ ] End-to-end tests ran in Chromium only; WebKit and Firefox are wired
+  up (`E2E_BROWSERS=chromium,webkit,firefox`) but those engines were not
+  installed in the build environment. Nothing was tested on a physical
+  phone — check an iPhone (Safari) and an Android phone before launch,
+  especially the post generator's Share button and the inquiry dialog with
+  the keyboard open.
+- [ ] Lighthouse mobile (simulated slow 4G) LCP is 2.5–3.0 s, above the
+  2.5 s target, while real unthrottled LCP measured ~0.15 s locally. Use
+  Speed Insights field data to decide whether more work is needed.
+- [ ] The homepage stats (340+ cars sold, 98% satisfaction, 14-day
+  turnaround, $52M volume) are hard-coded marketing copy; confirm they are
+  accurate.
+- [ ] `public/brand/edgeline-mark.png`, `public/icon-mark.png` and
+  `public/brand/edgeline-logo-black.png` aren't referenced in code. Kept in
+  case emails or social profiles link to them; delete if not.
+- [ ] The empty-filter state (no cars match) was checked by hand only; the
+  cached inventory makes it hard to produce from the test mock.
+
 ## SEO, Intro, AI Listing Assistant & Instagram Studio (Dec 2026)
 
 Implemented and verified locally (build, lint, typecheck, 50 unit tests,
@@ -62,7 +92,8 @@ Known limitations:
 - [ ] Google's vehicle-listing rich result may require fields (e.g. VIN)
       the listings don't store; eligibility is unconfirmed, so structured
       data is valid `Car` markup without claiming rich-result eligibility.
-- [ ] Privacy Policy / Terms links in the footer still point to `#`.
+- [x] The footer's Privacy Policy / Terms links pointed to `#`; they were
+  removed. Add them back once real policy pages exist.
 
 ## Nav, Branding & Loading Polish
 
@@ -128,7 +159,7 @@ Known limitations:
 
 - [x] Supabase Storage bucket (`vehicle-images`) — created in Sprint 4 along
       with the admin upload flow.
-- [ ] Footer's Privacy Policy / Terms of Service links point to `#` — no
+- [x] (Resolved: dead links removed) Footer's Privacy Policy / Terms of Service links pointed to `#` — no
       actual pages exist yet.
 - [x] No real logo — resolved in the brand refactor (see below); nav,
       footer, admin, favicon, OG images, and emails all use the real logo.
