@@ -144,6 +144,17 @@ export async function buildZip(files: { path: string; data: Blob | string }[]): 
   return new Blob([zipSync(entries)], { type: "application/zip" });
 }
 
+/**
+ * Phones and tablets, where browsers save downloads to a Files/Downloads
+ * folder rather than the photo library, and iOS allows only one download
+ * per tap. iPadOS reports itself as a Mac, so touch support is checked too.
+ */
+export function isPhoneOrTablet(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
 export function canShareFiles(files: File[]): boolean {
   return typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files });
 }

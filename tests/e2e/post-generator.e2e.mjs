@@ -101,6 +101,90 @@ for (const browserName of BROWSERS) {
       await context.close();
     });
 
+    // Phones: downloads land in Files (and iOS blocks all but the first), so
+    // saving goes through the share sheet. A stub records what it receives.
+    const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+    const ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+    async function phoneContext({ userAgent = IPHONE_UA, share = true, refuseFirst = false } = {}) {
+      const context = await newContext(browser, { viewport: { width: 390, height: 844 }, userAgent, hasTouch: true, acceptDownloads: true });
+      await context.addInitScript(({ share, refuseFirst }) => {
+        window.__shared = [];
+        let calls = 0;
+        Object.defineProperty(navigator, "canShare", { configurable: true, value: share ? (data) => Array.isArray(data?.files) : undefined });
+        Object.defineProperty(navigator, "share", {
+          configurable: true,
+          value: share
+            ? async (data) => {
+                calls += 1;
+                if (refuseFirst && calls === 1) throw new DOMException("Must be handling a user gesture", "NotAllowedError");
+                const files = await Promise.all(
+                  (data.files ?? []).map(async (f) => {
+                    const bytes = new Uint8Array(await f.arrayBuffer());
+                    return { name: f.name, type: f.type, size: f.size, head: Array.from(bytes.slice(0, 2)), b64: btoa(String.fromCharCode(...bytes.slice(0, 8192))) };
+                  }),
+                );
+                window.__shared.push({ files, text: data.text ?? null, title: data.title ?? null });
+              }
+            : undefined,
+        });
+      }, { share, refuseFirst });
+      return context;
+    }
+
+    it("on a phone, Save all sends every slide to the share sheet as JPEGs, without downloads", async () => {
+      const context = await phoneContext();
+      const page = await context.newPage();
+      const downloads = [];
+      page.on("download", (d) => downloads.push(d));
+      await login(page);
+      const dialog = await openGenerator(page);
+      const slideCount = await dialog.getByRole("list", { name: "Slides" }).getByRole("listitem").count();
+
+      await visible(dialog.getByRole("button", { name: `Save all (${slideCount})` })).click();
+      await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 60_000 });
+      const [shared] = await page.evaluate(() => window.__shared);
+      assert.equal(shared.files.length, slideCount);
+      assert.equal(shared.text, null, "files only, so iOS offers Save Images");
+      for (const f of shared.files) {
+        assert.equal(f.type, "image/jpeg");
+        assert.deepEqual(f.head, [0xff, 0xd8], `${f.name} is a JPEG`);
+        assert.deepEqual(jpegSize(Buffer.from(f.b64, "base64")), { width: 1080, height: 1350 });
+      }
+      assert.equal(downloads.length, 0, "no browser downloads on a phone");
+      assert.equal(await page.getByText(/slides downloaded/i).count(), 0, "no false 'downloaded' message");
+
+      await visible(dialog.getByRole("button", { name: "This slide" })).click();
+      await page.waitForFunction(() => window.__shared.length === 2);
+      assert.equal((await page.evaluate(() => window.__shared[1].files.length)), 1);
+      await context.close();
+    });
+
+    it("on a phone, if the share sheet is refused after rendering, Save now reopens it", async () => {
+      const context = await phoneContext({ refuseFirst: true });
+      const page = await context.newPage();
+      await login(page);
+      const dialog = await openGenerator(page);
+      await visible(dialog.getByRole("button", { name: /^save all/i })).click();
+      await page.getByRole("button", { name: "Save now" }).click({ timeout: 60_000 });
+      await page.waitForFunction(() => window.__shared.length === 1);
+      assert.ok((await page.evaluate(() => window.__shared[0].files.length)) >= 3);
+      await context.close();
+    });
+
+    it("on a phone that can't share files, the main button downloads one ZIP", async () => {
+      const context = await phoneContext({ userAgent: ANDROID_UA, share: false });
+      const page = await context.newPage();
+      await login(page);
+      const dialog = await openGenerator(page);
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 60_000 }),
+        visible(dialog.getByRole("button", { name: /^download zip/i })).click(),
+      ]);
+      assert.match(download.suggestedFilename(), /\.zip$/);
+      await context.close();
+    });
+
     it("closing returns to the edit page and clears the ?post link", async () => {
       const context = await newContext(browser, { viewport: { width: 390, height: 844 } });
       const page = await context.newPage();

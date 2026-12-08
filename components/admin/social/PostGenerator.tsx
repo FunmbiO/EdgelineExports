@@ -26,6 +26,7 @@ import {
   buildZip,
   canShareFiles,
   canvasToJpeg,
+  isPhoneOrTablet,
   downloadBlob,
   ensureFonts,
   loadListingImage,
@@ -128,6 +129,9 @@ export default function PostGenerator({
 
   const [exportState, setExportState] = useState<{ done: number; total: number; label: string } | null>(null);
   const [shareSupported, setShareSupported] = useState(false);
+  // Phones and tablets save through the share sheet ("Save Images" puts them
+  // in Photos); multiple downloads are blocked there and land in Files anyway.
+  const [mobile, setMobile] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -195,6 +199,7 @@ export default function PostGenerator({
   useEffect(() => {
     try {
       setShareSupported(canShareFiles([new File([""], "test.jpg", { type: "image/jpeg" })]));
+      setMobile(isPhoneOrTablet());
     } catch {
       setShareSupported(false);
     }
@@ -518,6 +523,44 @@ export default function PostGenerator({
       return "ZIP downloaded";
     });
 
+  /**
+   * Phone "save": hand the JPEGs to the share sheet, files only (adding text
+   * can hide iOS's "Save Images" option). Nothing confirms what the person
+   * picks, so no success message claims the images were saved.
+   * The share sheet needs a recent tap; if rendering took too long the
+   * browser refuses, so the files are kept and a "Save now" button reopens
+   * it instantly.
+   */
+  const saveViaShare = (which: "all" | "current") =>
+    runExport(which === "all" ? "Preparing slides" : "Preparing slide", which === "all" ? slides.length : 1, async (progress) => {
+      const blobs =
+        which === "all"
+          ? await renderAll(progress)
+          : [{ name: slideFileName(selected, selectedIndex), blob: await renderJpeg(selected, selectedIndex) }];
+      const files = blobs.map((b) => new File([b.blob], `${folder}-${b.name}`, { type: "image/jpeg" }));
+      if (!canShareFiles(files)) throw new Error("This browser can't save these images. Use ZIP + caption instead.");
+      try {
+        await navigator.share({ files });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          toast({
+            tone: "info",
+            title: files.length === 1 ? "Your slide is ready" : `${files.length} slides are ready`,
+            description: "Tap Save now, then choose Save Image(s).",
+            action: { label: "Save now", onClick: () => void navigator.share({ files }).catch(() => {}) },
+          });
+          return null;
+        }
+        throw err;
+      }
+      return null;
+    });
+
+  // What the main buttons do on this device.
+  const onDownloadAll = mobile ? (shareSupported ? () => saveViaShare("all") : downloadZip) : downloadAll;
+  const onDownloadCurrent = mobile && shareSupported ? () => saveViaShare("current") : downloadCurrent;
+  const allLabel = mobile ? (shareSupported ? "Save all" : "Download ZIP") : "Download all";
+
   const shareAll = () =>
     runExport("Preparing slides", slides.length, async (progress) => {
       const blobs = await renderAll(progress);
@@ -840,12 +883,12 @@ export default function PostGenerator({
           {/* Download */}
           <div className="space-y-3 p-4 sm:p-5">
             <div className="hidden lg:block">
-              <Button variant="primary" size="lg" className="w-full" onClick={downloadAll} disabled={!assets || busy}>
-                <DownloadIcon className="h-5 w-5" /> Download all {slideWord}
+              <Button variant="primary" size="lg" className="w-full" onClick={onDownloadAll} disabled={!assets || busy}>
+                <DownloadIcon className="h-5 w-5" /> {allLabel} {slideWord}
               </Button>
             </div>
             <div className="hidden grid-cols-2 gap-2 lg:grid">
-              <Button onClick={downloadCurrent} disabled={!assets || busy}>
+              <Button onClick={onDownloadCurrent} disabled={!assets || busy}>
                 <DownloadIcon className="h-4 w-4" /> This slide
               </Button>
               <Button onClick={downloadZip} disabled={!assets || busy}>
@@ -872,7 +915,13 @@ export default function PostGenerator({
             {progress}
             <p className="font-body text-xs text-white/50">
               {slideWord} · {format === "portrait" ? "1080×1350" : "1080×1080"} JPEG.{" "}
-              {shareSupported ? "Share opens your device's share sheet, where you can save the images or send them to Instagram. " : ""}
+              {mobile && shareSupported
+                ? "Save opens your phone's share sheet: choose Save Images to put them in Photos. "
+                : shareSupported
+                  ? "Share opens your device's share sheet, where you can save the images or send them to Instagram. "
+                  : mobile
+                    ? "This browser can't save straight to Photos, so slides download as one ZIP file. "
+                    : ""}
               Your browser may ask to allow several downloads at once.
             </p>
           </div>
@@ -1170,10 +1219,10 @@ export default function PostGenerator({
       <footer className="shrink-0 border-t border-white/[0.08] bg-[#0d0d0d] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
         {progress && <div className="mb-3">{progress}</div>}
         <div className="flex gap-2">
-          <Button variant="primary" size="lg" className="flex-[2]" onClick={downloadAll} disabled={!assets || busy}>
-            <DownloadIcon className="h-5 w-5" /> Download all ({slides.length})
+          <Button variant="primary" size="lg" className="flex-[2]" onClick={onDownloadAll} disabled={!assets || busy}>
+            <DownloadIcon className="h-5 w-5" /> {allLabel} ({slides.length})
           </Button>
-          <Button size="lg" className="flex-1" onClick={downloadCurrent} disabled={!assets || busy}>
+          <Button size="lg" className="flex-1" onClick={onDownloadCurrent} disabled={!assets || busy}>
             This slide
           </Button>
         </div>
