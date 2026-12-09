@@ -1,21 +1,14 @@
-import Script from "next/script";
+import AnalyticsConsent from "@/components/analytics/AnalyticsConsent";
+import { getGaMeasurementId } from "@/lib/analytics";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionary";
 
-const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
-const VALID_ID = /^G-[A-Z0-9]{4,20}$/;
+// Renders nothing unless a real GA4 measurement ID is configured. With one,
+// it asks for consent first (see AnalyticsConsent).
+export default async function GoogleAnalytics() {
+  const measurementId = getGaMeasurementId();
+  if (!measurementId) return null;
 
-// Renders nothing unless a real GA4 measurement ID is configured.
-export default function GoogleAnalytics() {
-  if (!VALID_ID.test(MEASUREMENT_ID)) return null;
-
-  return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`}
-        strategy="afterInteractive"
-      />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${MEASUREMENT_ID}',{anonymize_ip:true});`}
-      </Script>
-    </>
-  );
+  const t = getDictionary(await getLocale());
+  return <AnalyticsConsent measurementId={measurementId} labels={t.consent} />;
 }

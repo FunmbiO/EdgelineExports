@@ -131,6 +131,23 @@ for (const browserName of BROWSERS) {
       await context.close();
     });
 
+    it("privacy notice is linked from the footer, translates, and shows no consent prompt without analytics", async () => {
+      const context = await newContext(browser);
+      const page = await context.newPage();
+      await goto(page, "/");
+      // Analytics is not configured in this build: no prompt, no cookie settings.
+      assert.equal(await page.getByRole("region", { name: /cookie/i }).count(), 0);
+      assert.equal(await page.getByRole("button", { name: /cookie settings/i }).count(), 0);
+      await page.locator("footer").getByRole("link", { name: "Privacy" }).click();
+      await page.waitForURL("**/privacy");
+      await page.getByRole("heading", { level: 1, name: /how we handle your information/i }).waitFor();
+      await page.getByText(/what is stored in your browser/i).waitFor();
+      await context.addCookies([{ name: "locale", value: "fr", url: page.url() }]);
+      await goto(page, "/privacy");
+      await page.getByRole("heading", { level: 1, name: /comment nous traitons vos renseignements/i }).waitFor();
+      await context.close();
+    });
+
     it("has no placeholder links", async () => {
       const context = await newContext(browser);
       const page = await context.newPage();
