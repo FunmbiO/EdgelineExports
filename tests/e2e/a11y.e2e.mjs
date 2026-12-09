@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { BASE_URL, BROWSERS, VEHICLE_ID, axeViolations, goto, launch, login, newContext, resetDb } from "./helpers.mjs";
 
-const PUBLIC_PAGES = ["/", "/inventory", "/inventory/2023-porsche-911-gt3-rs", "/inventory/2021-lamborghini-huracan-evo-spyder", "/contact", "/source-a-car", "/sell-your-car", "/about", "/missing-page"];
+const PUBLIC_PAGES = ["/", "/inventory", "/inventory/2023-porsche-911-gt3-rs", "/inventory/2021-lamborghini-huracan-evo-spyder", "/contact", "/source-a-car", "/sell-your-car", "/about", "/privacy", "/missing-page"];
 const ADMIN_PAGES = ["/admin/inventory", "/admin/inventory/new", `/admin/inventory/${VEHICLE_ID(1)}/edit`, `/admin/inventory/${VEHICLE_ID(1)}/edit?post=for-sale`, "/admin/leads", `/admin/leads/${VEHICLE_ID(101)}`, "/admin/testimonials", "/admin/email"];
 
 for (const browserName of BROWSERS) {

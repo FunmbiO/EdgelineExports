@@ -13,6 +13,7 @@ const PUBLIC_PAGES = [
   "/inventory/2019-mercedes-amg-g63", // no photos
   "/inventory/2021-rolls-royce-cullinan-black-badge", // long name
   "/contact",
+  "/privacy",
   "/source-a-car",
   "/sell-your-car",
   "/about",

@@ -4,7 +4,7 @@ import { buildSitemapXml, type SitemapEntry } from "@/lib/seo/sitemap";
 
 export const revalidate = 600;
 
-const STATIC_PATHS = ["/", "/inventory", "/source-a-car", "/sell-your-car", "/about", "/contact"];
+const STATIC_PATHS = ["/", "/inventory", "/source-a-car", "/sell-your-car", "/about", "/contact", "/privacy"];
 
 export async function GET() {
   let vehicles: Awaited<ReturnType<typeof getSitemapVehicles>>;

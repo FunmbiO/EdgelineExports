@@ -2,6 +2,8 @@ import Link from "next/link";
 import Logo from "@/components/layout/Logo";
 import AccentTagline from "@/components/layout/AccentTagline";
 import { getTheme } from "@/lib/theme/server";
+import CookieSettingsButton from "@/components/analytics/CookieSettingsButton";
+import { getGaMeasurementId } from "@/lib/analytics";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { CONTACT, SITE_NAME, SOCIAL } from "@/lib/site";
@@ -91,10 +93,21 @@ export default async function Footer() {
       </div>
 
       <div className="site-wrap">
-        <div className="border-t border-line pb-10 pt-5 text-[13px] text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pb-10 pt-4 text-[13px] text-ink-muted">
           <p>
             &copy; {new Date().getFullYear()} {SITE_NAME}. {t.footer.rightsReserved}
           </p>
+          <div className="flex gap-6">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-ink hover:underline hover:underline-offset-4">
+              {t.footer.privacy}
+            </Link>
+            {getGaMeasurementId() && (
+              <CookieSettingsButton
+                label={t.footer.cookieSettings}
+                className="inline-flex min-h-[44px] items-center hover:text-ink hover:underline hover:underline-offset-4"
+              />
+            )}
+          </div>
         </div>
       </div>
     </footer>

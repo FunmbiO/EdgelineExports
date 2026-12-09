@@ -28,6 +28,8 @@ const dictionary = {
       contact: "Contact",
       nationwideDelivery: "Serving Canada & the United States",
       rightsReserved: "All rights reserved.",
+      privacy: "Privacy",
+      cookieSettings: "Cookie settings",
     },
     hero: {
       eyebrow: "Online-Only Dealership",
@@ -74,6 +76,72 @@ const dictionary = {
       next: "Next",
       reviewOf: "Review {index} of {total}",
     },
+    privacy: {
+      updatedLabel: "Last updated",
+      updated: "December 9, 2026",
+      contactTitle: "Contact",
+      contactBody: "For questions about this notice, or to see, correct or delete your information, contact us:",
+      sections: [
+        {
+          title: "Who we are",
+          paragraphs: [
+            "Edgeline Exports is an online-only dealership that buys, sells and sources vehicles across Canada and the United States. This notice explains what this website does with your information.",
+          ],
+        },
+        {
+          title: "What we collect",
+          paragraphs: [
+            "When you send an inquiry, request an inspection report, contact us, ask us to source a car or tell us about a car you want to sell, we collect what you type into the form: your name and email, and, where the form asks, your phone number, location, the vehicle details and any notes you add.",
+            "We do not ask for payment details or government identification through these forms.",
+          ],
+        },
+        {
+          title: "How we use it",
+          paragraphs: [
+            "Only to reply to you and carry out your request: to answer an inquiry, send a report, or find or buy a vehicle. Each submission is emailed to the Edgeline Exports inbox, you receive a confirmation, and it is saved in our private list of enquiries so we can follow up.",
+            "We do not sell your information and we do not use it for advertising.",
+          ],
+        },
+        {
+          title: "What is stored in your browser",
+          paragraphs: [
+            "Theme and language: two small cookies, called theme and locale, remember light or dark and English or French. They are set only when you use those buttons and last one year.",
+            "Inquiry details: after you submit an inquiry, your name, email and phone number are kept on your own device so you do not have to retype them. They stay there until you clear this site's data and are not sent anywhere until you submit a form.",
+            "Opening animation: a note kept only until you close the tab stops the intro from replaying.",
+          ],
+        },
+        {
+          title: "Analytics",
+          paragraphs: [
+            "We use Vercel Web Analytics and Speed Insights to count visits and measure how fast pages load. They set no cookies and do not follow you across other websites, and the page address they record has any search terms removed.",
+            "If we ever switch on Google Analytics, it loads only after you press Accept on the notice that appears, and you can change your choice at any time from Cookie settings in the footer.",
+          ],
+        },
+        {
+          title: "Who handles it for us",
+          paragraphs: [
+            "The website runs on Vercel, our records are stored with Supabase and our email is sent through Resend. They handle your information on our behalf. These providers operate internationally, so your information may be stored or processed outside Canada.",
+          ],
+        },
+        {
+          title: "Keeping it, and your rights",
+          paragraphs: [
+            "We keep an enquiry for as long as we need it to deal with your request and to keep a record of any sale. You can ask to see the information we hold about you, to have it corrected, or to have it deleted. We will respond as soon as we can, and within 30 days.",
+          ],
+        },
+        {
+          title: "Changes",
+          paragraphs: ["We may update this notice. The date at the top shows when it last changed."],
+        },
+      ],
+    },
+    consent: {
+      region: "Cookie preferences",
+      message: "May we use analytics cookies to see how visitors use this site? This is optional.",
+      accept: "Accept",
+      decline: "Decline",
+      learnMore: "Privacy notice",
+    },
     cta: {
       title: "Can't Find What You're Looking For?",
       description: "Tell us the exact car you want and we'll go find it.",
@@ -83,6 +151,7 @@ const dictionary = {
       inventory: { label: "Inventory", title: "Current Stock", subtitle: "Every car we list is inspected and history-verified before it goes live." },
       about: { label: "About", title: "Our Story" },
       contact: { label: "Contact", title: "Get In Touch" },
+      privacy: { label: "Privacy", title: "How We Handle Your Information" },
       sourceACar: { label: "Source a Car", title: "We'll Find It", subtitle: "Tell us what you want, and we'll go source it from our network." },
       sellYourCar: { label: "Sell Your Car", title: "Outright Purchase or Consignment", subtitle: "Two ways to sell. Tell us your car's details and we'll recommend the right one." },
     },
@@ -280,6 +349,8 @@ const dictionary = {
       contact: "Contact",
       nationwideDelivery: "Au service du Canada et des États-Unis",
       rightsReserved: "Tous droits réservés.",
+      privacy: "Confidentialité",
+      cookieSettings: "Paramètres des témoins",
     },
     hero: {
       eyebrow: "Concessionnaire en Ligne Uniquement",
@@ -326,6 +397,73 @@ const dictionary = {
       next: "Suivant",
       reviewOf: "Avis {index} sur {total}",
     },
+    privacy: {
+      updatedLabel: "Dernière mise à jour",
+      updated: "9 décembre 2026",
+      contactTitle: "Contact",
+      contactBody:
+        "Pour toute question sur cet avis, ou pour consulter, corriger ou supprimer vos renseignements, écrivez-nous :",
+      sections: [
+        {
+          title: "Qui nous sommes",
+          paragraphs: [
+            "Edgeline Exports est un concessionnaire en ligne qui achète, vend et trouve des véhicules partout au Canada et aux États-Unis. Cet avis explique ce que ce site fait de vos renseignements.",
+          ],
+        },
+        {
+          title: "Ce que nous recueillons",
+          paragraphs: [
+            "Lorsque vous envoyez une demande, demandez un rapport d'inspection, nous écrivez, nous demandez de trouver une voiture ou nous parlez d'une voiture à vendre, nous recueillons ce que vous saisissez dans le formulaire : votre nom et votre courriel et, selon le formulaire, votre numéro de téléphone, votre emplacement, les détails du véhicule et les notes que vous ajoutez.",
+            "Nous ne demandons ni renseignements de paiement ni pièce d'identité gouvernementale dans ces formulaires.",
+          ],
+        },
+        {
+          title: "Comment nous les utilisons",
+          paragraphs: [
+            "Uniquement pour vous répondre et donner suite à votre demande : répondre à une demande, envoyer un rapport, ou trouver ou acheter un véhicule. Chaque envoi est transmis par courriel à la boîte d'Edgeline Exports, vous recevez une confirmation, et il est conservé dans notre liste privée de demandes afin que nous puissions faire le suivi.",
+            "Nous ne vendons pas vos renseignements et ne les utilisons pas à des fins publicitaires.",
+          ],
+        },
+        {
+          title: "Ce qui est conservé dans votre navigateur",
+          paragraphs: [
+            "Thème et langue : deux petits témoins, nommés theme et locale, retiennent le mode clair ou sombre et l'anglais ou le français. Ils ne sont créés que lorsque vous utilisez ces boutons et durent un an.",
+            "Coordonnées de la demande : après l'envoi d'une demande, votre nom, votre courriel et votre téléphone sont gardés sur votre appareil pour vous éviter de les ressaisir. Ils y restent jusqu'à ce que vous effaciez les données de ce site et ne sont envoyés nulle part tant que vous n'envoyez pas un formulaire.",
+            "Animation d'ouverture : une note conservée seulement jusqu'à la fermeture de l'onglet empêche l'animation d'introduction de se rejouer.",
+          ],
+        },
+        {
+          title: "Statistiques",
+          paragraphs: [
+            "Nous utilisons Vercel Web Analytics et Speed Insights pour compter les visites et mesurer la vitesse de chargement des pages. Ils ne créent aucun témoin, ne vous suivent pas sur d'autres sites, et l'adresse de page enregistrée est dépouillée de tout terme de recherche.",
+            "Si nous activons un jour Google Analytics, il ne se charge qu'après que vous avez appuyé sur Accepter dans l'avis qui s'affiche, et vous pouvez modifier votre choix en tout temps depuis Paramètres des témoins, au bas de la page.",
+          ],
+        },
+        {
+          title: "Qui les traite pour nous",
+          paragraphs: [
+            "Le site fonctionne sur Vercel, nos dossiers sont conservés chez Supabase et nos courriels sont envoyés par Resend. Ils traitent vos renseignements en notre nom. Ces fournisseurs exercent leurs activités à l'international : vos renseignements peuvent donc être conservés ou traités à l'extérieur du Canada.",
+          ],
+        },
+        {
+          title: "Conservation et vos droits",
+          paragraphs: [
+            "Nous conservons une demande aussi longtemps qu'il le faut pour y donner suite et garder une trace de toute vente. Vous pouvez demander à consulter les renseignements que nous détenons à votre sujet, à les faire corriger ou à les faire supprimer. Nous répondrons dès que possible, et dans un délai de 30 jours.",
+          ],
+        },
+        {
+          title: "Modifications",
+          paragraphs: ["Nous pouvons mettre cet avis à jour. La date en haut indique la dernière modification."],
+        },
+      ],
+    },
+    consent: {
+      region: "Préférences des témoins",
+      message: "Pouvons-nous utiliser des témoins de statistiques pour voir comment ce site est utilisé? C'est facultatif.",
+      accept: "Accepter",
+      decline: "Refuser",
+      learnMore: "Avis de confidentialité",
+    },
     cta: {
       title: "Vous ne Trouvez pas ce que Vous Cherchez?",
       description: "Dites-nous exactement quelle voiture vous voulez et nous la trouverons.",
@@ -335,6 +473,7 @@ const dictionary = {
       inventory: { label: "Inventaire", title: "Stock Actuel", subtitle: "Chaque voiture listée est inspectée et son historique est vérifié avant publication." },
       about: { label: "À propos", title: "Notre Histoire" },
       contact: { label: "Contact", title: "Contactez-nous" },
+      privacy: { label: "Confidentialité", title: "Comment nous traitons vos renseignements" },
       sourceACar: { label: "Trouver une Voiture", title: "Nous la Trouverons", subtitle: "Dites-nous ce que vous voulez, et nous la trouverons dans notre réseau." },
       sellYourCar: { label: "Vendre votre Voiture", title: "Achat Ferme ou Consignation", subtitle: "Deux façons de vendre. Donnez-nous les détails de votre voiture et nous vous recommanderons la bonne option." },
     },
