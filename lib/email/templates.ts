@@ -6,7 +6,7 @@
 import { BUSINESS_INBOX } from "@/lib/email/inbox";
 import type { RequestContext } from "@/lib/auth/request-context";
 import { EMAIL_LOGO } from "@/lib/email/logo";
-import { CONTACT, SITE_DISPLAY_DOMAIN, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/site";
+import { CONTACT, SITE_DISPLAY_DOMAIN, SITE_NAME, SITE_URL, SOCIAL_PROFILES } from "@/lib/site";
 import { BUDGET_OPTIONS } from "@/lib/validations/sourcing";
 import { INTEREST_OPTIONS } from "@/lib/validations/sell";
 
@@ -228,9 +228,10 @@ function layout({
   /** client: confirmations (with help strip) · team: notifications · personal: a written message · security: account alerts */
   audience: "client" | "team" | "personal" | "security";
 }): string {
-  const instagram = SOCIAL.instagram
-    ? ` &nbsp;&middot;&nbsp; <a href="${e(SOCIAL.instagram)}" style="color:#bdbdbd;text-decoration:none;">Instagram</a>`
-    : "";
+  const instagram = SOCIAL_PROFILES.map(
+    (profile) =>
+      ` &nbsp;&middot;&nbsp; <a href="${e(profile.url)}" style="color:#bdbdbd;text-decoration:none;">${profile.name}</a>`,
+  ).join("");
   const footerNote = {
     client: `You're receiving this because you contacted ${SITE_NAME} through ${e(SITE_DISPLAY_DOMAIN)}.`,
     team: `Sent automatically by ${e(SITE_DISPLAY_DOMAIN)}. Reply to answer the customer directly.`,
