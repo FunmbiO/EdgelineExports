@@ -151,3 +151,11 @@ test("the structured data declares the spaced spelling as the same business", as
     assert.ok((data.alternateName as string[]).includes("Edge Line Exports"));
   }
 });
+
+test("the organization lists its Instagram and Facebook profiles for search engines to cross-check", async () => {
+  const { organizationJsonLd } = await import("../lib/seo/json-ld");
+  const sameAs = organizationJsonLd().sameAs as string[];
+  assert.ok(sameAs.includes("https://www.instagram.com/edgelineexports"));
+  assert.ok(sameAs.some((url) => url.startsWith("https://www.facebook.com/")));
+  for (const url of sameAs) assert.ok(!url.includes("lqvp"), "no tracking parameters in profile links");
+});

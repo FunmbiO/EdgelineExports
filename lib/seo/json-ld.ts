@@ -4,7 +4,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
-  SOCIAL,
+  SOCIAL_PROFILES,
   absoluteUrl,
 } from "@/lib/site";
 
@@ -59,7 +59,7 @@ export function organizationJsonLd(): JsonLd {
       { "@type": "Country", name: "Canada" },
       { "@type": "Country", name: "United States" },
     ],
-    ...(SOCIAL.instagram ? { sameAs: [SOCIAL.instagram] } : {}),
+    ...(SOCIAL_PROFILES.length > 0 ? { sameAs: SOCIAL_PROFILES.map((profile) => profile.url) } : {}),
   };
 }
 

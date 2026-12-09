@@ -33,9 +33,19 @@ export const CONTACT = {
   areaServed: ["CA", "US"] as const,
 };
 
+// Official profiles. Listed in the structured data (sameAs) so search engines
+// can match them to this site, and linked from the footer and emails. The
+// environment variables override these (for example a different handle).
 export const SOCIAL = {
-  instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || null,
+  instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "https://www.instagram.com/edgelineexports",
+  facebook:
+    process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim() || "https://www.facebook.com/profile.php?id=100057364693015",
 };
+
+export const SOCIAL_PROFILES = [
+  { name: "Instagram", url: SOCIAL.instagram },
+  { name: "Facebook", url: SOCIAL.facebook },
+].filter((profile): profile is { name: string; url: string } => Boolean(profile.url));
 
 export const PRICE_CURRENCY = "USD";
 

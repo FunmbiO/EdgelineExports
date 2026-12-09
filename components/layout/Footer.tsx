@@ -6,7 +6,7 @@ import CookieSettingsButton from "@/components/analytics/CookieSettingsButton";
 import { getGaMeasurementId } from "@/lib/analytics";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
-import { CONTACT, SITE_NAME, SOCIAL } from "@/lib/site";
+import { CONTACT, SITE_NAME, SOCIAL_PROFILES } from "@/lib/site";
 
 export default async function Footer() {
   const theme = await getTheme();
@@ -81,13 +81,13 @@ export default async function Footer() {
               </li>
             ))}
             <li className="text-ink-muted">{t.footer.nationwideDelivery}</li>
-            {SOCIAL.instagram && (
-              <li>
-                <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer me" className={link}>
-                  Instagram
+            {SOCIAL_PROFILES.map((profile) => (
+              <li key={profile.name}>
+                <a href={profile.url} target="_blank" rel="noopener noreferrer me" className={link}>
+                  {profile.name}
                 </a>
               </li>
-            )}
+            ))}
           </ul>
         </div>
       </div>
