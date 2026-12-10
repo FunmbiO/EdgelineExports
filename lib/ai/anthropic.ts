@@ -135,7 +135,17 @@ export class AnthropicProvider implements AiProvider {
       : {};
   }
 
-  async research({ system, prompt, maxSearches }: { system: string; prompt: string; maxSearches: number }): Promise<ResearchResult> {
+  async research({
+    system,
+    prompt,
+    maxSearches,
+    effort = "medium",
+  }: {
+    system: string;
+    prompt: string;
+    maxSearches: number;
+    effort?: "low" | "medium";
+  }): Promise<ResearchResult> {
     try {
       const messages: BetaMessageParam[] = [{ role: "user", content: prompt }];
       const responses: BetaMessage[] = [];
@@ -149,7 +159,7 @@ export class AnthropicProvider implements AiProvider {
             system,
             messages,
             tools: [{ type: "web_search_20260318", name: "web_search", max_uses: maxSearches }],
-            output_config: { effort: "medium" },
+            output_config: { effort },
             ...this.fallbackParams(),
           },
           { timeout: RESEARCH_TIMEOUT_MS },

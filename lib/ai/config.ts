@@ -9,7 +9,9 @@ export interface AiConfig {
   webResearch: boolean;
 }
 
-export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+// Sonnet: several times faster than Opus for this job (spec lookup and short
+// listing copy), which matters more here than the last bit of depth.
+export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
 
 /** Null when AI isn't configured; every AI feature then degrades to manual entry. */
 export function getAiConfig(): AiConfig | null {

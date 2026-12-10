@@ -21,7 +21,8 @@ function conflictLabel(field: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 }
 
-const LOADING_STEPS = [
+const QUICK_STEPS = ["Filling in the details…"];
+const VERIFIED_STEPS = [
   "Identifying the exact vehicle…",
   "Checking the model year and trim…",
   "Researching factory specifications…",
@@ -29,11 +30,14 @@ const LOADING_STEPS = [
   "Writing the listing description…",
 ];
 
+/** quick: a few seconds, unverified. verified: live web research with sources, slower. */
+type AutofillMode = "quick" | "verified";
+
 type PanelState =
   | { phase: "idle" }
-  | { phase: "loading" }
+  | { phase: "loading"; mode: AutofillMode }
   | { phase: "error"; message: string }
-  | { phase: "result"; result: AutofillResult; applied: AutofillProposal[]; review: AutofillProposal[] };
+  | { phase: "result"; mode: AutofillMode; result: AutofillResult; applied: AutofillProposal[]; review: AutofillProposal[] };
 
 interface AutofillPanelProps {
   aiEnabled: boolean;
@@ -74,13 +78,13 @@ export default function AutofillPanel({
   useEffect(() => {
     if (state.phase !== "loading") return;
     setStepIndex(0);
-    const id = window.setInterval(() => setStepIndex((i) => Math.min(i + 1, LOADING_STEPS.length - 1)), 4500);
+    const id = window.setInterval(() => setStepIndex((i) => Math.min(i + 1, VERIFIED_STEPS.length - 1)), 4500);
     return () => window.clearInterval(id);
   }, [state.phase]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const run = async (name: string, refresh = false) => {
+  const run = async (name: string, refresh = false, mode: AutofillMode = "quick") => {
     const trimmed = name.trim();
     if (trimmed.length < 3) {
       setState({ phase: "error", message: "Enter a vehicle name first, e.g. 2023 Porsche 911 GT3 RS." });
@@ -90,14 +94,14 @@ export default function AutofillPanel({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setState({ phase: "loading" });
+    setState({ phase: "loading", mode });
     setSelectedReview(new Set());
 
     try {
       const res = await fetch("/api/admin/ai/vehicle-autofill", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vehicleName: trimmed, refresh }),
+        body: JSON.stringify({ vehicleName: trimmed, refresh, mode }),
         signal: controller.signal,
       });
       const json = (await res.json().catch(() => null)) as { result?: AutofillResult; error?: string } | null;
@@ -116,7 +120,7 @@ export default function AutofillPanel({
 
       onRunStart();
       if (applied.length > 0) onApply(applied, result);
-      setState({ phase: "result", result, applied, review });
+      setState({ phase: "result", mode, result, applied, review });
     } catch (err) {
       if (controller.signal.aborted) return;
       setState({ phase: "error", message: err instanceof Error ? err.message : "Autofill failed. Please try again." });
@@ -202,7 +206,7 @@ export default function AutofillPanel({
           className="shrink-0"
         >
           {!isLoading && <SparkleIcon className="h-4 w-4" />}
-          {isLoading ? "Researching…" : "Autofill"}
+          {isLoading ? (state.mode === "verified" ? "Researching…" : "Filling in…") : "Autofill"}
         </Button>
       </div>
 
@@ -216,8 +220,8 @@ export default function AutofillPanel({
         {state.phase === "loading" && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-white/75">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-edgeline-red" aria-hidden="true" />
-            {LOADING_STEPS[stepIndex]}
-            <span className="text-white/55">This can take up to a minute.</span>
+            {(state.mode === "verified" ? VERIFIED_STEPS : QUICK_STEPS)[state.mode === "verified" ? stepIndex : 0]}
+            {state.mode === "verified" && <span className="text-white/55">Checking sources can take up to a minute.</span>}
           </div>
         )}
 
@@ -234,7 +238,8 @@ export default function AutofillPanel({
               setVehicleName(name);
               run(name);
             }}
-            onRegenerate={() => run(vehicleName, true)}
+            onRegenerate={() => run(vehicleName, true, state.mode)}
+            onVerify={() => run(vehicleName, false, "verified")}
             replaceAiFields={replaceAiFields}
             setReplaceAiFields={setReplaceAiFields}
             selectedReview={selectedReview}
@@ -253,6 +258,7 @@ function ResultSummary({
   state,
   onPickAlternative,
   onRegenerate,
+  onVerify,
   replaceAiFields,
   setReplaceAiFields,
   selectedReview,
@@ -264,6 +270,7 @@ function ResultSummary({
   state: Extract<PanelState, { phase: "result" }>;
   onPickAlternative: (name: string) => void;
   onRegenerate: () => void;
+  onVerify: () => void;
   replaceAiFields: boolean;
   setReplaceAiFields: (value: boolean) => void;
   selectedReview: Set<AutofillTarget>;
@@ -445,6 +452,11 @@ function ResultSummary({
         {canUndo && (
           <Button size="sm" variant="ghost" onClick={onUndo}>
             Undo autofill
+          </Button>
+        )}
+        {identified && !result.researched && (
+          <Button size="sm" variant="secondary" onClick={onVerify}>
+            Verify with sources
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={onRegenerate}>

@@ -32,7 +32,7 @@ export interface AiProvider {
   readonly name: string;
   readonly model: string;
   readonly supportsWebResearch: boolean;
-  research(input: { system: string; prompt: string; maxSearches: number }): Promise<ResearchResult>;
+  research(input: { system: string; prompt: string; maxSearches: number; effort?: "low" | "medium" }): Promise<ResearchResult>;
   generateJson(input: {
     system: string;
     prompt: string;

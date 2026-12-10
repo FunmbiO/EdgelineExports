@@ -65,8 +65,8 @@ file. Server logs go to `test-results/`.
 
 ### AI listing assistant (Add / Edit Vehicle)
 
-1. Type the car into **Vehicle Name** (e.g. `2023 Porsche 911 GT3 RS`) and press **Autofill with AI**.
-2. The server researches the vehicle on the web, then fills **only empty manufacturer fields**: year/make/model/trim, engine, power, torque, transmission, drivetrain, 0–60, top speed, fuel, body style, doors, seats and a 100–180 word description. Price, mileage, colours, condition, location, VIN, history and options are never touched.
+1. Type the car into **Vehicle Name** (e.g. `2023 Porsche 911 GT3 RS`) and press **Autofill**. This is the *quick* mode: it takes a few seconds, uses no web search, and every value is marked *verify* because it comes from the AI's general knowledge.
+2. For sourced values press **Verify with sources**: the server researches the vehicle on the web (slower, up to about 30 seconds) and replaces the quick values with ones backed by live search results. It fills **only empty manufacturer fields**: year/make/model/trim, engine, power, torque, transmission, drivetrain, 0–60, top speed, fuel, body style, doors, seats and a 100–180 word description. Price, mileage, colours, condition, location, VIN, history and options are never touched.
 3. AI-filled fields are highlighted and labelled *sourced* (backed by a live search result) or *verify*. Fields you had already typed are listed under "You already filled these" — tick any you want replaced.
 4. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
 5. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.

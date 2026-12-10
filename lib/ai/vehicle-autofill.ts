@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAiProvider } from "@/lib/ai";
 import { AiError } from "@/lib/ai/errors";
-import { addUsage, emptyUsage, type AiUsage } from "@/lib/ai/provider";
+import { addUsage, emptyUsage, type AiProvider, type AiUsage } from "@/lib/ai/provider";
 import { isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
 import {
   AUTOFILL_JSON_SCHEMA,
@@ -17,9 +17,34 @@ import {
 } from "@/lib/ai/vehicle-autofill-schema";
 
 // Bump when prompts or the schema change so stale cached answers are ignored.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const MAX_SEARCHES = 5;
+const MAX_SEARCHES = 3;
+const QUICK_MAX_TOKENS = 4000;
+const VERIFIED_MAX_TOKENS = 6000;
+
+/**
+ * quick: the model fills the listing from what it knows, in a few seconds, and
+ * every value is marked unverified. verified: live web research with sources
+ * (slower). The form runs quick first and offers verified on demand.
+ */
+export type AutofillMode = "quick" | "verified";
+
+/** undefined means the default (quick); anything unrecognised is null so the route can reject it. */
+export function parseAutofillMode(value: unknown): AutofillMode | null {
+  if (value === undefined) return "quick";
+  return value === "quick" || value === "verified" ? value : null;
+}
+
+/**
+ * Cache keys to look up, best first, and the key to write. A quick request is
+ * happy with an earlier verified answer; a verified request never settles for
+ * an unverified one.
+ */
+export function autofillCacheKeys(mode: AutofillMode, model: string, vehicleName: string) {
+  const keyFor = (m: AutofillMode) => `${CACHE_VERSION}:${model}:${m}:${cacheKeyForVehicleName(vehicleName)}`;
+  return { read: mode === "quick" ? [keyFor("verified"), keyFor("quick")] : [keyFor("verified")], write: keyFor(mode) };
+}
 
 const RESEARCH_SYSTEM = `You research factory specifications for a luxury and performance car dealership's listing form.
 
@@ -112,14 +137,84 @@ function impossibleYearResult(vehicleName: string, year: number, model: string):
   };
 }
 
+/**
+ * The AI work, with no database access: research (verified mode only) then
+ * structured extraction. `tally` collects token usage so the caller can log it
+ * even when a step fails part-way.
+ */
+export async function generateAutofill({
+  provider,
+  vehicleName,
+  mode,
+  today,
+  tally,
+}: {
+  provider: AiProvider;
+  vehicleName: string;
+  mode: AutofillMode;
+  today: string;
+  tally: { usage: AiUsage };
+}): Promise<AutofillResult> {
+  let brief: string | null = null;
+  let sources: SourceLink[] = [];
+  let researched = false;
+  let researchWarning: string | null = null;
+
+  if (mode === "verified" && provider.supportsWebResearch) {
+    try {
+      const research = await provider.research({
+        system: RESEARCH_SYSTEM,
+        prompt: `Today's date: ${today}\nVehicle name entered by the dealer: "${vehicleName}"`,
+        maxSearches: MAX_SEARCHES,
+        effort: "low",
+      });
+      tally.usage = addUsage(tally.usage, research.usage);
+      brief = research.text;
+      sources = research.sources;
+      researched = sources.length > 0;
+    } catch (err) {
+      // Degrade to unverified suggestions rather than failing outright,
+      // except for errors a retry without research can't fix.
+      if (err instanceof AiError && ["not_configured", "rate_limited", "refused"].includes(err.code)) throw err;
+      console.error("Vehicle research step failed; continuing without live sources:", err);
+      researchWarning = "Live source research failed for this request.";
+    }
+  }
+
+  const extraction = await provider.generateJson({
+    system: EXTRACTION_SYSTEM,
+    prompt: buildExtractionPrompt(vehicleName, brief, sources, today),
+    schema: AUTOFILL_JSON_SCHEMA,
+    maxTokens: mode === "quick" ? QUICK_MAX_TOKENS : VERIFIED_MAX_TOKENS,
+  });
+  tally.usage = addUsage(tally.usage, extraction.usage);
+
+  const validated = autofillModelOutputSchema.safeParse(extraction.data);
+  if (!validated.success) {
+    console.error("Autofill response failed validation:", validated.error.issues.slice(0, 5));
+    throw new AiError("invalid_response", "The AI returned data in an unexpected format. Please try again.");
+  }
+
+  const result = buildAutofillResult(validated.data, {
+    verifiedSources: sources,
+    researched,
+    model: provider.model,
+    quick: mode === "quick",
+  });
+  if (researchWarning) result.warnings.unshift(researchWarning);
+  return result;
+}
+
 export async function runVehicleAutofill({
   vehicleName: rawName,
   userId,
   refresh = false,
+  mode = "quick",
 }: {
   vehicleName: unknown;
   userId: string;
   refresh?: boolean;
+  mode?: AutofillMode;
 }): Promise<AutofillResult> {
   const parsedName = vehicleNameSchema.safeParse(rawName);
   if (!parsedName.success) {
@@ -134,12 +229,14 @@ export async function runVehicleAutofill({
     return impossibleYearResult(vehicleName, typedYear, provider.model);
   }
 
-  const cacheKey = `${CACHE_VERSION}:${provider.model}:${cacheKeyForVehicleName(vehicleName)}`;
+  const keys = autofillCacheKeys(mode, provider.model, vehicleName);
   if (!refresh) {
-    const cached = await readCache(cacheKey);
-    if (cached) {
-      await logAiRequest({ userId, kind: "vehicle_autofill", status: "cached", model: provider.model });
-      return cached;
+    for (const key of keys.read) {
+      const cached = await readCache(key);
+      if (cached) {
+        await logAiRequest({ userId, kind: "vehicle_autofill", status: "cached", model: provider.model });
+        return cached;
+      }
     }
   }
 
@@ -149,63 +246,18 @@ export async function runVehicleAutofill({
   }
 
   const started = Date.now();
-  let usage: AiUsage = emptyUsage();
+  const tally = { usage: emptyUsage() };
   const today = new Date().toISOString().slice(0, 10);
 
   try {
-    let brief: string | null = null;
-    let sources: SourceLink[] = [];
-    let researched = false;
-    let researchWarning: string | null = null;
-
-    if (provider.supportsWebResearch) {
-      try {
-        const research = await provider.research({
-          system: RESEARCH_SYSTEM,
-          prompt: `Today's date: ${today}\nVehicle name entered by the dealer: "${vehicleName}"`,
-          maxSearches: MAX_SEARCHES,
-        });
-        usage = addUsage(usage, research.usage);
-        brief = research.text;
-        sources = research.sources;
-        researched = sources.length > 0;
-      } catch (err) {
-        // Degrade to unverified suggestions rather than failing outright,
-        // except for errors a retry without research can't fix.
-        if (err instanceof AiError && ["not_configured", "rate_limited", "refused"].includes(err.code)) throw err;
-        console.error("Vehicle research step failed; continuing without live sources:", err);
-        researchWarning = "Live source research failed for this request.";
-      }
-    }
-
-    const extraction = await provider.generateJson({
-      system: EXTRACTION_SYSTEM,
-      prompt: buildExtractionPrompt(vehicleName, brief, sources, today),
-      schema: AUTOFILL_JSON_SCHEMA,
-      maxTokens: 6000,
-    });
-    usage = addUsage(usage, extraction.usage);
-
-    const validated = autofillModelOutputSchema.safeParse(extraction.data);
-    if (!validated.success) {
-      console.error("Autofill response failed validation:", validated.error.issues.slice(0, 5));
-      throw new AiError("invalid_response", "The AI returned data in an unexpected format. Please try again.");
-    }
-
-    const result = buildAutofillResult(validated.data, {
-      verifiedSources: sources,
-      researched,
-      model: provider.model,
-    });
-    if (researchWarning) result.warnings.unshift(researchWarning);
-
-    await writeCache(cacheKey, result);
+    const result = await generateAutofill({ provider, vehicleName, mode, today, tally });
+    await writeCache(keys.write, result);
     await logAiRequest({
       userId,
       kind: "vehicle_autofill",
       status: "success",
       model: provider.model,
-      usage,
+      usage: tally.usage,
       durationMs: Date.now() - started,
     });
     return result;
@@ -216,7 +268,7 @@ export async function runVehicleAutofill({
       kind: "vehicle_autofill",
       status: "error",
       model: provider.model,
-      usage,
+      usage: tally.usage,
       durationMs: Date.now() - started,
       errorCode: aiError.code,
     });

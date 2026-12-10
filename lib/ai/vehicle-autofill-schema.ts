@@ -321,6 +321,8 @@ export function buildAutofillResult(
     verifiedSources: SourceLink[];
     researched: boolean;
     model: string;
+    /** Quick fill: nothing was looked up, so say so rather than blaming a failed search. */
+    quick?: boolean;
     now?: Date;
   },
 ): AutofillResult {
@@ -385,7 +387,9 @@ export function buildAutofillResult(
 
   if (!context.researched && status === "identified") {
     warnings.unshift(
-      "Live source research wasn't available, so every value below is an unverified suggestion. Check each one against a reliable source.",
+      context.quick
+        ? "Quick fill: these values come from the AI's general knowledge and are unverified. Use Verify with sources, or check each one before publishing."
+        : "Live source research wasn't available, so every value below is an unverified suggestion. Check each one against a reliable source.",
     );
   }
 

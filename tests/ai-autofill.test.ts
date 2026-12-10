@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { autofillCacheKeys, generateAutofill, parseAutofillMode } from "@/lib/ai/vehicle-autofill";
+import { emptyUsage, type AiProvider } from "@/lib/ai/provider";
 import {
   AUTOFILL_JSON_SCHEMA,
   autofillModelOutputSchema,
@@ -164,4 +166,62 @@ test("regeneration refreshes untouched AI-filled fields only when enabled", () =
 
   const keep = buildProposals(values, result, aiFilled, { replaceAiFields: false });
   assert.equal(keep.find((p) => p.target === "spec:horsepower"), undefined);
+});
+
+// ------------------------------------------------------------------
+// Quick vs verified mode
+// ------------------------------------------------------------------
+
+function fakeProvider(calls: string[], output: AutofillModelOutput = modelOutput()): AiProvider {
+  return {
+    name: "fake",
+    model: "fake-model",
+    supportsWebResearch: true,
+    async research(input) {
+      calls.push(`research:${input.maxSearches}:${input.effort}`);
+      return { text: "brief", sources: SOURCES, usage: { inputTokens: 10, outputTokens: 5, webSearches: 2 } };
+    },
+    async generateJson(input) {
+      calls.push(`json:${input.maxTokens}`);
+      return { data: output, usage: { inputTokens: 3, outputTokens: 4, webSearches: 0 } };
+    },
+  };
+}
+
+test("quick mode never researches and marks every spec unverified", async () => {
+  const calls: string[] = [];
+  const tally = { usage: emptyUsage() };
+  const result = await generateAutofill({ provider: fakeProvider(calls), vehicleName: "2023 Porsche 911 GT3 RS", mode: "quick", today: "2026-12-10", tally });
+
+  assert.deepEqual(calls, ["json:4000"]);
+  assert.equal(result.researched, false);
+  assert.ok(result.specs.length > 0 && result.specs.every((spec) => !spec.verified));
+  assert.match(result.warnings[0], /quick fill/i);
+});
+
+test("verified mode researches with a small search budget, then extracts", async () => {
+  const calls: string[] = [];
+  const tally = { usage: emptyUsage() };
+  const result = await generateAutofill({ provider: fakeProvider(calls), vehicleName: "2023 Porsche 911 GT3 RS", mode: "verified", today: "2026-12-10", tally });
+
+  assert.deepEqual(calls, ["research:3:low", "json:6000"]);
+  assert.equal(result.researched, true);
+  assert.equal(result.specs.find((spec) => spec.key === "horsepower")?.verified, true);
+  assert.equal(tally.usage.webSearches, 2, "usage from both steps is counted");
+});
+
+test("the mode defaults to quick and unknown values are rejected", () => {
+  assert.equal(parseAutofillMode(undefined), "quick");
+  assert.equal(parseAutofillMode("quick"), "quick");
+  assert.equal(parseAutofillMode("verified"), "verified");
+  assert.equal(parseAutofillMode("deep"), null);
+  assert.equal(parseAutofillMode(true), null);
+});
+
+test("a quick request may reuse a verified answer, never the other way round", () => {
+  const quick = autofillCacheKeys("quick", "m", "2023 Porsche 911 GT3 RS");
+  const verified = autofillCacheKeys("verified", "m", "2023 Porsche 911 GT3 RS");
+  assert.deepEqual(quick.read, [verified.write, quick.write]);
+  assert.deepEqual(verified.read, [verified.write]);
+  assert.notEqual(quick.write, verified.write);
 });
