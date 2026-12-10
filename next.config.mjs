@@ -51,6 +51,12 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   experimental: {
+    // The vehicle share image reads the logo with readFileSync at request
+    // time, which file tracing can't see; without this the file is missing
+    // from the deployed function (ENOENT) and the image fails.
+    outputFileTracingIncludes: {
+      "/inventory/**/opengraph-image*": ["./public/logo-dark-bg.png"],
+    },
     // Next's client-side Router Cache otherwise keeps a dynamic page's
     // last-rendered result for 30s and reuses it on soft navigation
     // (e.g. clicking a sidebar link), even though the page reads fresh
