@@ -71,7 +71,9 @@ file. Server logs go to `test-results/`.
 4. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
 5. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.
 
-Results are cached for 30 days per normalised vehicle name; usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
+Results are cached for 30 days per normalised vehicle name (a cached answer costs nothing); usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
+
+**Cost.** Quick fill runs on Haiku (`AI_QUICK_MODEL`) and costs a fraction of a cent per car; *Verify with sources* uses the main model (`AI_MODEL`, Sonnet by default) plus up to 3 web searches and costs roughly 15–20 cents. Estimated spend for the month is computed from the token counts in `ai_requests`; once it reaches `AI_MONTHLY_BUDGET_USD` (default $10) AI autofill and caption polishing switch off until the 1st and say why. Set a spending limit in the Anthropic Console as a hard backstop.
 
 ### Instagram post generator (Edit Vehicle)
 

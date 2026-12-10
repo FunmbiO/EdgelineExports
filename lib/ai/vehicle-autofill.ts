@@ -1,9 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAiProvider } from "@/lib/ai";
+import { getAiConfig } from "@/lib/ai/config";
 import { AiError } from "@/lib/ai/errors";
 import { addUsage, emptyUsage, type AiProvider, type AiUsage } from "@/lib/ai/provider";
-import { isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
+import { budgetReachedMessage, checkMonthlyBudget, isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
 import {
   AUTOFILL_JSON_SCHEMA,
   autofillModelOutputSchema,
@@ -41,8 +42,12 @@ export function parseAutofillMode(value: unknown): AutofillMode | null {
  * happy with an earlier verified answer; a verified request never settles for
  * an unverified one.
  */
-export function autofillCacheKeys(mode: AutofillMode, model: string, vehicleName: string) {
-  const keyFor = (m: AutofillMode) => `${CACHE_VERSION}:${model}:${m}:${cacheKeyForVehicleName(vehicleName)}`;
+export function autofillCacheKeys(
+  mode: AutofillMode,
+  models: { quick: string; verified: string },
+  vehicleName: string,
+) {
+  const keyFor = (m: AutofillMode) => `${CACHE_VERSION}:${models[m]}:${m}:${cacheKeyForVehicleName(vehicleName)}`;
   return { read: mode === "quick" ? [keyFor("verified"), keyFor("quick")] : [keyFor("verified")], write: keyFor(mode) };
 }
 
@@ -205,6 +210,35 @@ export async function generateAutofill({
   return result;
 }
 
+/**
+ * Runs the autofill on `provider`. If that is the cheap model and it fails in a
+ * way another model could fix (a provider error or unusable output), retries
+ * once on `fallback`, so a cheap-model quirk costs a few cents, not a failed
+ * autofill. Errors the main model couldn't fix (refusal, limits, bad key, a
+ * timeout) are not retried.
+ */
+export async function generateAutofillWithFallback({
+  provider,
+  fallback,
+  ...rest
+}: {
+  provider: AiProvider;
+  fallback?: AiProvider;
+  vehicleName: string;
+  mode: AutofillMode;
+  today: string;
+  tally: { usage: AiUsage };
+}): Promise<{ result: AutofillResult; provider: AiProvider }> {
+  try {
+    return { result: await generateAutofill({ provider, ...rest }), provider };
+  } catch (err) {
+    const retryable = err instanceof AiError && (err.code === "provider_unavailable" || err.code === "invalid_response");
+    if (!fallback || fallback.model === provider.model || !retryable) throw err;
+    console.error(`Autofill on ${provider.model} failed (${err.code}); retrying on ${fallback.model}.`);
+    return { result: await generateAutofill({ provider: fallback, ...rest }), provider: fallback };
+  }
+}
+
 export async function runVehicleAutofill({
   vehicleName: rawName,
   userId,
@@ -222,14 +256,22 @@ export async function runVehicleAutofill({
   }
   const vehicleName = parsedName.data;
 
-  const provider = getAiProvider();
+  // Quick fill runs on the cheap model; verified fill on the main one. The main
+  // model is also the fallback if the cheap one misbehaves.
+  const mainProvider = getAiProvider("default");
+  const provider = mode === "quick" ? getAiProvider("quick") : mainProvider;
+  const config = getAiConfig();
 
   const typedYear = parseLeadingYear(vehicleName);
   if (typedYear !== null && !isPlausibleModelYear(typedYear)) {
     return impossibleYearResult(vehicleName, typedYear, provider.model);
   }
 
-  const keys = autofillCacheKeys(mode, provider.model, vehicleName);
+  const keys = autofillCacheKeys(
+    mode,
+    { quick: config?.quickModel ?? provider.model, verified: config?.model ?? mainProvider.model },
+    vehicleName,
+  );
   if (!refresh) {
     for (const key of keys.read) {
       const cached = await readCache(key);
@@ -245,18 +287,35 @@ export async function runVehicleAutofill({
     throw new AiError("rate_limited", "You've reached the AI autofill limit for now. Try again in a little while.");
   }
 
+  // Cached answers above cost nothing; everything from here is billable.
+  const budget = await checkMonthlyBudget();
+  if (!budget.ok) {
+    await logAiRequest({ userId, kind: "vehicle_autofill", status: "rate_limited", model: provider.model });
+    throw new AiError("budget_reached", budgetReachedMessage(budget));
+  }
+
   const started = Date.now();
   const tally = { usage: emptyUsage() };
   const today = new Date().toISOString().slice(0, 10);
+  let usedModel = provider.model;
 
   try {
-    const result = await generateAutofill({ provider, vehicleName, mode, today, tally });
+    const generated = await generateAutofillWithFallback({
+      provider,
+      fallback: mode === "quick" ? mainProvider : undefined,
+      vehicleName,
+      mode,
+      today,
+      tally,
+    });
+    usedModel = generated.provider.model;
+    const result = generated.result;
     await writeCache(keys.write, result);
     await logAiRequest({
       userId,
       kind: "vehicle_autofill",
       status: "success",
-      model: provider.model,
+      model: usedModel,
       usage: tally.usage,
       durationMs: Date.now() - started,
     });

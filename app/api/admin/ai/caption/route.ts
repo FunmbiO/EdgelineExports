@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAiProvider } from "@/lib/ai";
 import { AiError } from "@/lib/ai/errors";
 import { CAPTION_JSON_SCHEMA, CAPTION_SYSTEM, validateAiCaption } from "@/lib/ai/caption";
-import { isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
+import { budgetReachedMessage, checkMonthlyBudget, isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
 import { mapVehicleRow, type VehicleRow } from "@/lib/vehicles";
 import { formatMileage, formatPrice } from "@/lib/format";
 import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
@@ -51,6 +51,12 @@ export async function POST(request: NextRequest) {
       throw new AiError("rate_limited", "You've reached the AI caption limit for now. Try again later.");
     }
 
+    const budget = await checkMonthlyBudget();
+    if (!budget.ok) {
+      await logAiRequest({ userId: user.id, kind: "caption", status: "rate_limited", model });
+      throw new AiError("budget_reached", budgetReachedMessage(budget));
+    }
+
     const facts = [
       `Vehicle: ${getVehicleTitle(vehicle)}`,
       `Post type: ${postType === "sold" ? "SOLD" : "FOR SALE"}`,
@@ -85,7 +91,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     const aiError = err instanceof AiError ? err : new AiError("unknown", "Couldn't refine the caption.");
     if (!(err instanceof AiError)) console.error("Caption refinement failed:", err);
-    if (aiError.code !== "not_configured" && aiError.code !== "rate_limited") {
+    if (aiError.code !== "not_configured" && aiError.code !== "rate_limited" && aiError.code !== "budget_reached") {
       await logAiRequest({ userId: user.id, kind: "caption", status: "error", model, durationMs: Date.now() - started, errorCode: aiError.code });
     }
     return NextResponse.json({ error: aiError.message, code: aiError.code }, { status: aiError.status });
