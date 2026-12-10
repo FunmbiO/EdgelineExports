@@ -83,16 +83,21 @@ export const AI_FIELD_TO_SPEC_KEY: Record<AiSpecField, SpecKey> = {
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [{ type: "null" }, schema] });
 const stringArray = { type: "array", items: { type: "string" } };
 
-const fieldJsonSchema = nullable({
+// One repeated item (field name + value) rather than a separate nullable object
+// per specification: eleven distinct unions made Anthropic reject the schema
+// ("compiled grammar is too large"). A specification the model can't state is
+// simply left out of the list.
+const fieldItemJsonSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["value", "confidence", "sourceUrls"],
+  required: ["field", "value", "confidence", "sourceUrls"],
   properties: {
+    field: { type: "string", enum: [...AI_SPEC_FIELDS] },
     value: { type: "string" },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
     sourceUrls: stringArray,
   },
-});
+};
 
 /** JSON schema for structured output (only features the API supports). */
 export const AUTOFILL_JSON_SCHEMA: Record<string, unknown> = {
@@ -137,12 +142,7 @@ export const AUTOFILL_JSON_SCHEMA: Record<string, unknown> = {
         },
       },
     },
-    fields: {
-      type: "object",
-      additionalProperties: false,
-      required: [...AI_SPEC_FIELDS],
-      properties: Object.fromEntries(AI_SPEC_FIELDS.map((field) => [field, fieldJsonSchema])),
-    },
+    fields: { type: "array", items: fieldItemJsonSchema },
     description: nullable({ type: "string" }),
     standardFeatures: stringArray,
     warnings: stringArray,
@@ -162,13 +162,12 @@ export const AUTOFILL_JSON_SCHEMA: Record<string, unknown> = {
   },
 };
 
-const fieldSchema = z
-  .object({
-    value: z.string(),
-    confidence: z.enum(["high", "medium", "low"]),
-    sourceUrls: z.array(z.string()).max(20),
-  })
-  .nullable();
+const fieldSchema = z.object({
+  field: z.enum(AI_SPEC_FIELDS),
+  value: z.string(),
+  confidence: z.enum(["high", "medium", "low"]),
+  sourceUrls: z.array(z.string()).max(20),
+});
 
 export const autofillModelOutputSchema = z.object({
   status: z.enum(["identified", "ambiguous", "invalid", "unknown"]),
@@ -185,9 +184,7 @@ export const autofillModelOutputSchema = z.object({
   alternatives: z
     .array(z.object({ label: z.string(), vehicleName: z.string(), reason: z.string() }))
     .max(12),
-  fields: z.object(
-    Object.fromEntries(AI_SPEC_FIELDS.map((field) => [field, fieldSchema])) as Record<AiSpecField, typeof fieldSchema>,
-  ),
+  fields: z.array(fieldSchema).max(AI_SPEC_FIELDS.length * 3),
   description: z.string().nullable(),
   standardFeatures: z.array(z.string()).max(40),
   warnings: z.array(z.string()).max(20),
@@ -357,7 +354,8 @@ export function buildAutofillResult(
   // ambiguous name the admin must pick a variant first.
   if (status === "identified") {
     for (const field of AI_SPEC_FIELDS) {
-      const suggestion = output.fields[field];
+      // First entry per field wins; a field the model left out is skipped.
+      const suggestion = output.fields.find((entry) => entry.field === field);
       if (!suggestion) continue;
       const value = normalizeSpecValue(field, suggestion.value);
       if (!value) continue;

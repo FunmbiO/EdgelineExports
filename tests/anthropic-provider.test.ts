@@ -95,6 +95,52 @@ test("generateJson sends a JSON-schema output format and parses the reply", asyn
   assert.equal(captured[0].body.tools, undefined);
 });
 
+test("a schema the API calls too complex is retried once as plain JSON", async () => {
+  const captured: Captured[] = [];
+  const grammarError = {
+    type: "error",
+    error: { type: "invalid_request_error", message: "The compiled grammar is too large, which would cause performance issues." },
+  };
+  const replies = [
+    { status: 400, body: grammarError },
+    { status: 200, body: message({ content: [{ type: "text", text: '```json\n{"ok":true}\n```' }] }) },
+  ];
+  let i = 0;
+  const provider = new AnthropicProvider(config, {
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      captured.push({ url: String(input), body: JSON.parse(String(init?.body ?? "{}")), headers: {} });
+      const reply = replies[Math.min(i++, replies.length - 1)];
+      return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { "content-type": "application/json" } });
+    }) as typeof fetch,
+  });
+  const schema = { type: "object", additionalProperties: false, required: ["ok"], properties: { ok: { type: "boolean" } } };
+  const { data } = await provider.generateJson({ system: "s", prompt: "p", schema, maxTokens: 500 });
+
+  assert.deepEqual(data, { ok: true });
+  assert.equal(captured.length, 2);
+  assert.ok((captured[0].body.output_config as { format?: unknown }).format, "first try enforces the schema");
+  assert.equal((captured[1].body.output_config as { format?: unknown }).format, undefined, "retry drops the strict format");
+  assert.match(String(captured[1].body.system), /single JSON object/);
+});
+
+test("other bad requests are not retried and surface as a provider error", async () => {
+  let calls = 0;
+  const provider = new AnthropicProvider(config, {
+    fetch: (async () => {
+      calls++;
+      return new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "bad model" } }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch,
+  });
+  await assert.rejects(
+    provider.generateJson({ system: "s", prompt: "p", schema: {}, maxTokens: 10 }),
+    (err: unknown) => err instanceof AiError && err.code === "provider_unavailable",
+  );
+  assert.equal(calls, 1);
+});
+
 test("refusals and truncation surface as typed errors", async () => {
   const refused = new AnthropicProvider(config, {
     fetch: fakeFetch([message({ stop_reason: "refusal", content: [] })], []),

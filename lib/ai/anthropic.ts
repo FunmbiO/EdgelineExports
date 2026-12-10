@@ -75,6 +75,17 @@ function assertUsable(message: BetaMessage): void {
   }
 }
 
+/** A 400 saying the schema is too complex for the API's grammar compiler. */
+function isGrammarTooLarge(err: unknown): boolean {
+  return err instanceof Anthropic.BadRequestError && /grammar/i.test(err.message);
+}
+
+/** Models sometimes wrap JSON in a ```json fence when not held to a grammar. */
+function stripCodeFence(text: string): string {
+  const match = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1] : text;
+}
+
 function collectText(message: BetaMessage): string {
   return message.content
     .filter((block): block is Anthropic.Beta.Messages.BetaTextBlock => block.type === "text")
@@ -163,6 +174,31 @@ export class AnthropicProvider implements AiProvider {
     }
   }
 
+  private createJson({
+    system,
+    prompt,
+    maxTokens,
+    schema,
+  }: {
+    system: string;
+    prompt: string;
+    maxTokens: number;
+    /** Present: the API enforces it as a grammar. Absent: free-form text. */
+    schema?: Record<string, unknown>;
+  }) {
+    return this.client.beta.messages.create(
+      {
+        model: this.model,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content: prompt }],
+        output_config: schema ? { effort: "low", format: { type: "json_schema", schema } } : { effort: "low" },
+        ...this.fallbackParams(),
+      },
+      { timeout: JSON_TIMEOUT_MS },
+    );
+  }
+
   async generateJson({
     system,
     prompt,
@@ -175,22 +211,24 @@ export class AnthropicProvider implements AiProvider {
     maxTokens: number;
   }): Promise<JsonResult> {
     try {
-      const response = await this.client.beta.messages.create(
-        {
-          model: this.model,
-          max_tokens: maxTokens,
-          system,
-          messages: [{ role: "user", content: prompt }],
-          output_config: { effort: "low", format: { type: "json_schema", schema } },
-          ...this.fallbackParams(),
-        },
-        { timeout: JSON_TIMEOUT_MS },
-      );
+      let response: BetaMessage;
+      try {
+        response = await this.createJson({ system, prompt, maxTokens, schema });
+      } catch (err) {
+        if (!isGrammarTooLarge(err)) throw err;
+        // The API refused to compile the schema into a grammar. Ask for the
+        // same JSON as plain text instead; the caller validates it either way.
+        console.error("Structured output schema was rejected; retrying without a strict format:", (err as Error).message);
+        response = await this.createJson({
+          system: `${system}\n\nReply with a single JSON object and nothing else (no code fences, no commentary) that matches this JSON schema:\n${JSON.stringify(schema)}`,
+          prompt,
+          maxTokens,
+        });
+      }
       assertUsable(response);
 
-      const text = collectText(response);
       try {
-        return { data: JSON.parse(text), usage: usageOf(response) };
+        return { data: JSON.parse(stripCodeFence(collectText(response))), usage: usageOf(response) };
       } catch {
         throw new AiError("invalid_response", "The AI returned malformed data. Please try again.");
       }

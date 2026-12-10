@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  AUTOFILL_JSON_SCHEMA,
   autofillModelOutputSchema,
   buildAutofillResult,
   cacheKeyForVehicleName,
@@ -16,30 +17,16 @@ import { applyProposals, buildProposals, type AutofillableValues } from "@/lib/a
 const NOW = new Date("2026-12-08T00:00:00Z");
 
 function modelOutput(overrides: Partial<AutofillModelOutput> = {}): AutofillModelOutput {
-  const empty = {
-    engine: null,
-    horsepower: null,
-    torque: null,
-    transmission: null,
-    drivetrain: null,
-    zeroToSixty: null,
-    topSpeed: null,
-    fuelType: null,
-    bodyStyle: null,
-    doors: null,
-    seats: null,
-  };
   return {
     status: "identified",
     message: null,
     identification: { year: 2023, make: "Porsche", model: "911", trim: "GT3 RS", generation: "992" },
     alternatives: [],
-    fields: {
-      ...empty,
-      horsepower: { value: "518 hp", confidence: "high", sourceUrls: ["https://newsroom.porsche.com/gt3rs"] },
-      torque: { value: "342", confidence: "high", sourceUrls: ["https://made-up.example.com/fake"] },
-      drivetrain: { value: "Rear-wheel drive", confidence: "high", sourceUrls: [] },
-    },
+    fields: [
+      { field: "horsepower", value: "518 hp", confidence: "high", sourceUrls: ["https://newsroom.porsche.com/gt3rs"] },
+      { field: "torque", value: "342", confidence: "high", sourceUrls: ["https://made-up.example.com/fake"] },
+      { field: "drivetrain", value: "Rear-wheel drive", confidence: "high", sourceUrls: [] },
+    ],
     description: "The 911 GT3 RS is a focused, naturally aspirated track car. ".repeat(12),
     standardFeatures: ["Carbon-fibre roof"],
     warnings: [],
@@ -78,6 +65,25 @@ test("spec values are normalised to the site's unit conventions", () => {
   assert.equal(normalizeSpecValue("drivetrain", "All-wheel drive"), "AWD");
   assert.equal(normalizeSpecValue("doors", "2-door"), "2");
   assert.equal(normalizeSpecValue("engine", "N/A"), null);
+});
+
+test("the structured-output schema stays small enough for Anthropic to compile", () => {
+  // Anthropic compiles this schema into a grammar and rejects it with
+  // "compiled grammar is too large" when it is too branchy (it was, with one
+  // nullable object per specification). Keep unions and size well below that.
+  const json = JSON.stringify(AUTOFILL_JSON_SCHEMA);
+  const unions = (json.match(/"anyOf"/g) ?? []).length;
+  assert.ok(unions <= 5, `${unions} anyOf unions`);
+  assert.ok(json.length < 2600, `schema is ${json.length} characters`);
+  const fields = (AUTOFILL_JSON_SCHEMA.properties as Record<string, { type: string }>).fields;
+  assert.equal(fields.type, "array", "spec fields are one repeated item, not one object per field");
+});
+
+test("a specification the model leaves out is simply missing from the result", () => {
+  const output = modelOutput({ fields: [{ field: "horsepower", value: "518", confidence: "high", sourceUrls: [] }] });
+  const result = buildAutofillResult(output, { verifiedSources: SOURCES, researched: true, model: "m", now: NOW });
+  assert.deepEqual(result.specs.map((spec) => spec.key), ["horsepower"]);
+  assert.equal(result.specs[0].value, "518 hp");
 });
 
 test("model output schema rejects malformed data", () => {
