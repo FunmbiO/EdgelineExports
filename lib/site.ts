@@ -24,7 +24,13 @@ export const SITE_NAME = "Edgeline Exports";
 export const SITE_ALTERNATE_NAMES = ["Edge Line Exports", "EdgelineExports"];
 export const SITE_TAGLINE = "Driven by Value";
 export const SITE_DESCRIPTION =
-  "Edgeline Exports is an online-only dealership that buys, sells, and sources performance, luxury, and exotic vehicles across Canada and the United States, with cross-border delivery to your door.";
+  "Edgeline Exports specializes in automotive wholesale, vehicle acquisition and exports. We buy vehicles of all makes and models from private owners and dealerships across Canada and move them to wholesale and retail buyers throughout Canada and the United States.";
+
+// Figures confirmed by the client (December 2026). Update here only.
+export const BUSINESS_STATS = {
+  vehiclesSold: "3,000+",
+  volume: "$200M+",
+} as const;
 
 export const CONTACT = {
   email: "edgelineexports@gmail.com",

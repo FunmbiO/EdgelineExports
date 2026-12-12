@@ -8,6 +8,24 @@ export default async function CarGrid({ vehicles, filtered = false }: { vehicles
   if (vehicles.length === 0) {
     const locale = await getLocale();
     const t = getDictionary(locale);
+    // Nothing listed at all is normal for a business that mostly buys and
+    // exports: say so, and point to the two things visitors can do instead.
+    if (!filtered) {
+      return (
+        <div className="border-b border-t border-b-line border-t-ink py-10">
+          <p className="font-serif text-[1.7rem] font-light leading-tight text-ink">{t.inventory.emptyTitle}</p>
+          <p className="mt-2 max-w-[60ch] text-ink-muted">{t.inventory.emptyBody}</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link href="/source-a-car" className="btn">
+              {t.inventory.emptySource}
+            </Link>
+            <Link href="/sell-your-car" className="btn btn-primary">
+              {t.inventory.emptySell}
+            </Link>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="border-b border-t border-b-line border-t-ink py-10">
         <p className="font-serif text-[1.7rem] font-light leading-tight text-ink">{t.inventory.noResults}</p>
@@ -16,11 +34,9 @@ export default async function CarGrid({ vehicles, filtered = false }: { vehicles
           <Link href="/source-a-car" className="btn btn-primary">
             {t.nav.sourceACar}
           </Link>
-          {filtered && (
-            <Link href="/inventory" className="btn">
-              {t.inventory.showAll}
-            </Link>
-          )}
+          <Link href="/inventory" className="btn">
+            {t.inventory.showAll}
+          </Link>
         </div>
       </div>
     );

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autofillCacheKeys, generateAutofill, parseAutofillMode } from "@/lib/ai/vehicle-autofill";
+import { autofillCacheKeys, generateAutofill, generateAutofillWithFallback, parseAutofillMode } from "@/lib/ai/vehicle-autofill";
+import { AiError } from "@/lib/ai/errors";
 import { emptyUsage, type AiProvider } from "@/lib/ai/provider";
 import {
   AUTOFILL_JSON_SCHEMA,
@@ -219,9 +220,80 @@ test("the mode defaults to quick and unknown values are rejected", () => {
 });
 
 test("a quick request may reuse a verified answer, never the other way round", () => {
-  const quick = autofillCacheKeys("quick", "m", "2023 Porsche 911 GT3 RS");
-  const verified = autofillCacheKeys("verified", "m", "2023 Porsche 911 GT3 RS");
+  const models = { quick: "cheap", verified: "main" };
+  const quick = autofillCacheKeys("quick", models, "2023 Porsche 911 GT3 RS");
+  const verified = autofillCacheKeys("verified", models, "2023 Porsche 911 GT3 RS");
   assert.deepEqual(quick.read, [verified.write, quick.write]);
   assert.deepEqual(verified.read, [verified.write]);
   assert.notEqual(quick.write, verified.write);
+  assert.match(quick.write, /:cheap:quick:/, "quick answers are keyed by the cheap model");
+  assert.match(verified.write, /:main:verified:/, "verified answers are keyed by the main model");
+});
+
+function failingProvider(model: string, code: "provider_unavailable" | "invalid_response" | "refused" | "timeout", calls: string[]): AiProvider {
+  return {
+    name: "fake",
+    model,
+    supportsWebResearch: false,
+    async research() {
+      throw new Error("not used");
+    },
+    async generateJson() {
+      calls.push(model);
+      throw new AiError(code, "boom");
+    },
+  };
+}
+
+test("the cheap model's provider errors are retried once on the main model", async () => {
+  for (const code of ["provider_unavailable", "invalid_response"] as const) {
+    const calls: string[] = [];
+    const main = fakeProvider(calls);
+    const cheap = failingProvider("cheap", code, calls);
+    const { provider, result } = await generateAutofillWithFallback({
+      provider: cheap,
+      fallback: main,
+      vehicleName: "2023 Porsche 911 GT3 RS",
+      mode: "quick",
+      today: "2026-12-10",
+      tally: { usage: emptyUsage() },
+    });
+    assert.equal(provider, main, `${code}: result comes from the main model`);
+    assert.equal(result.status, "identified");
+    assert.deepEqual(calls, ["cheap", "json:4000"]);
+  }
+});
+
+test("errors the main model couldn't fix are not retried", async () => {
+  for (const code of ["refused", "timeout"] as const) {
+    const calls: string[] = [];
+    await assert.rejects(
+      generateAutofillWithFallback({
+        provider: failingProvider("cheap", code, calls),
+        fallback: fakeProvider(calls),
+        vehicleName: "2023 Porsche 911 GT3 RS",
+        mode: "quick",
+        today: "2026-12-10",
+        tally: { usage: emptyUsage() },
+      }),
+      (err: unknown) => err instanceof AiError && err.code === code,
+    );
+    assert.deepEqual(calls, ["cheap"], `${code}: no second call`);
+  }
+});
+
+test("no retry when there is no different fallback model", async () => {
+  const calls: string[] = [];
+  const same = failingProvider("fake-model", "provider_unavailable", calls);
+  await assert.rejects(
+    generateAutofillWithFallback({
+      provider: same,
+      fallback: same,
+      vehicleName: "2023 Porsche 911 GT3 RS",
+      mode: "quick",
+      today: "2026-12-10",
+      tally: { usage: emptyUsage() },
+    }),
+  );
+  assert.equal(calls.length, 1);
 });

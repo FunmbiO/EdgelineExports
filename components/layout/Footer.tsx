@@ -14,21 +14,23 @@ export default async function Footer() {
   const t = getDictionary(locale);
 
   const NAV_LINKS = [
-    { href: "/", label: t.footer.home },
-    { href: "/inventory", label: t.nav.inventory },
+    { href: "/", label: t.nav.home },
     { href: "/about", label: t.nav.about },
     { href: "/contact", label: t.nav.contact },
+    { href: "/privacy", label: t.footer.privacy },
   ];
 
+  // Buying vehicles first, buying from us last.
   const SERVICE_LINKS = [
-    { href: "/inventory", label: t.footer.buyFromUs },
-    { href: "/source-a-car", label: t.footer.weFindIt },
-    { href: "/sell-your-car", label: t.footer.sellToUs },
+    { href: "/sell-your-car", label: t.nav.sellYourCar },
+    { href: "/dealer-services", label: t.nav.dealerServices },
+    { href: "/wholesale-and-exports", label: t.nav.wholesale },
+    { href: "/source-a-car", label: t.nav.sourceACar },
+    { href: "/inventory", label: t.nav.inventory },
   ];
-
 
   const heading = "ui-label mb-4";
-  const link = "transition-colors hover:text-ink hover:underline hover:underline-offset-4";
+  const link = "inline-flex min-h-[32px] items-center transition-colors hover:text-ink hover:underline hover:underline-offset-4";
 
   return (
     <footer className="border-t border-line bg-surface text-ink-soft">
@@ -36,12 +38,13 @@ export default async function Footer() {
         <div className="col-span-2 md:col-span-1">
           <Logo variant={theme === "dark" ? "dark" : "light"} className="h-[72px] w-auto" />
           <AccentTagline className="mt-4 text-lg leading-relaxed text-edgeline-red">{t.footer.tagline}</AccentTagline>
+          <p className="mt-3 max-w-[30ch] text-sm text-ink-muted">{t.footer.description}</p>
         </div>
 
         <div>
-          <h2 className={heading}>{t.footer.navigate}</h2>
-          <ul className="space-y-2 text-sm">
-            {NAV_LINKS.map((item) => (
+          <h2 className={heading}>{t.footer.services}</h2>
+          <ul className="space-y-1 text-sm">
+            {SERVICE_LINKS.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={link}>
                   {item.label}
@@ -52,9 +55,9 @@ export default async function Footer() {
         </div>
 
         <div>
-          <h2 className={heading}>{t.footer.services}</h2>
-          <ul className="space-y-2 text-sm">
-            {SERVICE_LINKS.map((item) => (
+          <h2 className={heading}>{t.footer.navigate}</h2>
+          <ul className="space-y-1 text-sm">
+            {NAV_LINKS.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={link}>
                   {item.label}
@@ -66,7 +69,7 @@ export default async function Footer() {
 
         <div className="col-span-2 md:col-span-1">
           <h2 className={heading}>{t.footer.contact}</h2>
-          <ul className="space-y-2 text-sm tabular-nums">
+          <ul className="space-y-1 text-sm tabular-nums">
             <li>
               <a href={`mailto:${CONTACT.email}`} className={`[overflow-wrap:anywhere] ${link}`}>
                 {CONTACT.email.split("@")[0]}
@@ -80,7 +83,7 @@ export default async function Footer() {
                 </a>
               </li>
             ))}
-            <li className="text-ink-muted">{t.footer.nationwideDelivery}</li>
+            <li className="py-1 text-ink-muted">{t.footer.serving}</li>
             {SOCIAL_PROFILES.map((profile) => (
               <li key={profile.name}>
                 <a href={profile.url} target="_blank" rel="noopener noreferrer me" className={link}>
@@ -97,17 +100,12 @@ export default async function Footer() {
           <p>
             &copy; {new Date().getFullYear()} {SITE_NAME}. {t.footer.rightsReserved}
           </p>
-          <div className="flex gap-6">
-            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-ink hover:underline hover:underline-offset-4">
-              {t.footer.privacy}
-            </Link>
-            {getGaMeasurementId() && (
-              <CookieSettingsButton
-                label={t.footer.cookieSettings}
-                className="inline-flex min-h-[44px] items-center hover:text-ink hover:underline hover:underline-offset-4"
-              />
-            )}
-          </div>
+          {getGaMeasurementId() && (
+            <CookieSettingsButton
+              label={t.footer.cookieSettings}
+              className="inline-flex min-h-[44px] items-center hover:text-ink hover:underline hover:underline-offset-4"
+            />
+          )}
         </div>
       </div>
     </footer>

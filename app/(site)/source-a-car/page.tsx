@@ -6,9 +6,9 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Car Sourcing Service – We Find Your Next Vehicle",
+  title: "Vehicle Sourcing – Tell Us What You're Looking For",
   description:
-    "Looking for a specific luxury, performance or exotic car? Tell Edgeline Exports the make, model and spec you want and we'll source it from our network across Canada and the US.",
+    "Looking for a specific vehicle? Tell Edgeline Exports the make, model and spec you want and we'll search our industry network across Canada and the US.",
   path: "/source-a-car",
 });
 

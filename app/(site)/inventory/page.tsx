@@ -56,7 +56,7 @@ export async function generateMetadata({
 
   const brandText = makes.length > 0 ? ` — ${makes.join(", ")} and more` : "";
   const filterLabel = INVENTORY_FILTERS.find((f) => f.value === filter)?.label;
-  const baseTitle = "Luxury & Performance Cars for Sale";
+  const baseTitle = "Vehicles for Sale";
   const title =
     filter !== "all"
       ? `${filterLabel} Inventory${page > 1 ? ` – Page ${page}` : ""}`
@@ -66,7 +66,7 @@ export async function generateMetadata({
 
   return buildPageMetadata({
     title,
-    description: `Browse luxury, performance and exotic cars for sale at Edgeline Exports${brandText}. Every listing is inspected and history-verified, with delivery across Canada and the US.`,
+    description: `Vehicles currently available from Edgeline Exports${brandText}. Inventory changes often as we buy and move vehicles across Canada and the US.`,
     path: inventoryPath(filter, page),
     // Filtered views are subsets of the main listing; keep them crawlable
     // for link discovery but out of the index.

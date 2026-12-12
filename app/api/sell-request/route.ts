@@ -1,80 +1,83 @@
-import { NextRequest, NextResponse } from "next/server";
-import { sellRequestSchema } from "@/lib/validations/sell";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { RATE_LIMIT_MESSAGE, checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { sendEmail } from "@/lib/email/resend";
-import { sellClientEmail, sellTeamEmail } from "@/lib/email/templates";
+import { NextRequest } from "next/server";
+import { sellCategory, sellPayload, sellRequestSchema } from "@/lib/validations/sell";
+import { acquisitionTeamEmail, sellerClientEmail, type DetailRow } from "@/lib/email/templates";
+import { categoryLabel } from "@/lib/inquiries/categories";
+import {
+  CIRCUMSTANCE_LABELS,
+  CONDITION_LABELS,
+  CONTACT_METHOD_LABELS,
+  mileageLabel,
+  provinceName,
+  vehicleTitle,
+} from "@/lib/inquiries/labels";
+import { submitInquiry } from "@/lib/inquiries/submit";
 
 export const dynamic = "force-dynamic";
 
+// Private owners offering us their vehicle (outright, or instead of a
+// dealership trade-in).
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null);
-  if (!body) {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-  }
+  return submitInquiry(request, {
+    schema: sellRequestSchema,
+    label: "Sell request",
+    prepare: (data) => {
+      const category = sellCategory(data.circumstance);
+      const vehicle = vehicleTitle(data);
+      const vehicleRows: DetailRow[] = [
+        ["Vehicle", vehicle],
+        ["Mileage", mileageLabel(data.mileage, data.mileageUnit)],
+        ["Condition", data.condition ? CONDITION_LABELS[data.condition] : undefined],
+        ["VIN", data.vin],
+        ["Location", [data.location, provinceName(data.province)].filter(Boolean).join(", ")],
+      ];
+      const offerRows: DetailRow[] =
+        data.circumstance === "dealer_offer"
+          ? [
+              ["Dealership offer", data.offerAmount],
+              ["Dealership", data.dealershipName],
+              ["Dealership province", data.dealershipProvince ? provinceName(data.dealershipProvince) : undefined],
+              ["About the deal", data.dealDetails],
+            ]
+          : [];
+      const contactRows: DetailRow[] = [
+        ["Name", data.name],
+        ["Email", data.email, `mailto:${data.email}`],
+        ["Phone", data.phone, data.phone ? `tel:${data.phone.replace(/[^\d+]/g, "")}` : undefined],
+        ["Prefers", CONTACT_METHOD_LABELS[data.preferredContact]],
+      ];
 
-  if (typeof body.hpField === "string" && body.hpField.length > 0) {
-    return NextResponse.json({ ok: true, reference: "EDG-000000" });
-  }
-
-  const parsed = sellRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-
-  const ip = getClientIp(request.headers);
-
-  try {
-    const supabase = createAdminClient();
-
-    const withinLimit = await checkRateLimit(supabase, ip);
-    if (!withinLimit) {
-      return NextResponse.json(
-        { error: RATE_LIMIT_MESSAGE },
-        { status: 429 },
-      );
-    }
-
-    const { name, email, makeModel, year, mileage, interest, details } = parsed.data;
-
-    const { data: lead, error: leadError } = await supabase
-      .from("leads")
-      .insert({ name, email, source: "sell" })
-      .select()
-      .single();
-
-    if (leadError || !lead) {
-      throw leadError ?? new Error("Lead insert returned no row");
-    }
-
-    const { data: submission, error: submissionError } = await supabase
-      .from("form_submissions")
-      .insert({
-        type: "sell",
-        payload: parsed.data,
-        lead_id: lead.id,
-        ip_address: ip,
-      })
-      .select()
-      .single();
-
-    if (submissionError || !submission) {
-      throw submissionError ?? new Error("Submission insert returned no row");
-    }
-
-    const reference = `EDG-${submission.id.slice(0, 8).toUpperCase()}`;
-
-    await Promise.all([
-      sendEmail(sellClientEmail({ name, email, reference })),
-      sendEmail(sellTeamEmail({ name, email, reference, leadId: lead.id, makeModel, year, mileage, interest, details })),
-    ]);
-
-    return NextResponse.json({ ok: true, reference });
-  } catch (err) {
-    console.error("Sell request failed:", err);
-    return NextResponse.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 },
-    );
-  }
+      return {
+        category,
+        lead: { name: data.name, email: data.email, phone: data.phone, province: data.province },
+        payload: sellPayload(data),
+        uploadId: data.uploadId || null,
+        emails: ({ reference, leadId, photoCount }) => [
+          sellerClientEmail({
+            name: data.name,
+            email: data.email,
+            reference,
+            vehicle,
+            photoCount,
+            rows: [...vehicleRows, ["Situation", CIRCUMSTANCE_LABELS[data.circumstance]]],
+          }),
+          acquisitionTeamEmail({
+            categoryLabel: categoryLabel(category),
+            title: `${data.name} wants to sell a ${vehicle}`,
+            name: data.name,
+            email: data.email,
+            phone: data.phone,
+            reference,
+            leadId,
+            photoCount,
+            sections: [
+              { label: "The vehicle", rows: vehicleRows },
+              { label: "Situation", rows: [["Situation", CIRCUMSTANCE_LABELS[data.circumstance]], ...offerRows] },
+              { label: "Seller", rows: contactRows },
+            ],
+            note: { label: "Notes", text: data.notes },
+          }),
+        ],
+      };
+    },
+  });
 }

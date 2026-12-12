@@ -44,7 +44,7 @@ const rockSalt = Rock_Salt({
   preload: false,
 });
 
-const DEFAULT_TITLE = `${SITE_NAME} | Luxury & Performance Cars for Sale in Canada & the US`;
+const DEFAULT_TITLE = `Automotive Wholesale & Vehicle Acquisition | ${SITE_NAME}`;
 
 const verificationOther: Record<string, string> = {};
 if (process.env.BING_SITE_VERIFICATION) {

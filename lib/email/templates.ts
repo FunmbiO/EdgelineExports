@@ -8,7 +8,6 @@ import type { RequestContext } from "@/lib/auth/request-context";
 import { EMAIL_LOGO } from "@/lib/email/logo";
 import { CONTACT, SITE_DISPLAY_DOMAIN, SITE_NAME, SITE_URL, SOCIAL_PROFILES } from "@/lib/site";
 import { BUDGET_OPTIONS } from "@/lib/validations/sourcing";
-import { INTEREST_OPTIONS } from "@/lib/validations/sell";
 
 const TEAM_EMAIL = BUSINESS_INBOX;
 
@@ -278,7 +277,7 @@ function layout({
     ${audience === "client" ? helpStrip() : ""}
     <tr><td class="px" bgcolor="${C.black}" style="background:${C.black};padding:28px 48px;">
       <p style="margin:0 0 4px;font-family:${SERIF};font-size:16px;line-height:22px;font-style:italic;color:#ffffff;">Driven by <span style="color:${C.red};">Value.</span></p>
-      <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;line-height:18px;color:#bdbdbd;">Performance &amp; luxury vehicles &middot; Serving Canada &amp; the United States</p>
+      <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;line-height:18px;color:#bdbdbd;">Vehicle acquisition, wholesale &amp; export &middot; Canada &amp; the United States</p>
       <p style="margin:0 0 14px;font-family:${SANS};font-size:12px;line-height:18px;color:#bdbdbd;">
         <a href="${e(SITE_URL)}" style="color:#bdbdbd;text-decoration:none;">${e(SITE_DISPLAY_DOMAIN)}</a> &nbsp;&middot;&nbsp;
         <a href="mailto:${e(CONTACT.email)}" style="color:#bdbdbd;text-decoration:none;">${e(CONTACT.email)}</a>${instagram}
@@ -366,16 +365,16 @@ export function inquiryClientEmail({
   const first = firstName(name);
   const href = link(`/inventory/${vehicleSlug}`);
   const next: [string, string][] = [
-    ["We check the car for you", "Availability, history and anything specific you asked about."],
-    [phone ? "We call or email within 24 hours" : "We email you within 24 hours", "A real person, not an autoresponder, with answers and next steps."],
-    ["You decide, no pressure", "Inspection report, financing, trade-in and door-to-door delivery when you're ready."],
+    ["We check the car for you", "Availability and anything specific you asked about."],
+    [phone ? "We call or email you" : "We email you", "A real person, not an autoresponder, with answers and next steps."],
+    ["You decide, no pressure", "Take your time. Ask us anything before you commit."],
   ];
   return {
     to: email,
     subject: `Your inquiry on the ${vehicleLabel} is confirmed`,
     html: layout({
       title: "Inquiry confirmed",
-      preheader: `Thanks ${first}, we'll be in touch about the ${vehicleLabel} within 24 hours.`,
+      preheader: `Thanks ${first}, your inquiry on the ${vehicleLabel} is with our team.`,
       audience: "client",
       content: [
         eyebrow("Inquiry confirmed"),
@@ -401,7 +400,7 @@ export function inquiryClientEmail({
     }),
     text: textEmail([
       `Hi ${first},`,
-      `Thanks for your inquiry on the ${vehicleLabel} (${vehiclePrice}). Our team will be in touch within 24 hours.`,
+      `Thanks for your inquiry on the ${vehicleLabel} (${vehiclePrice}). Our team will be in touch.`,
       textSteps(next),
       textRows([["Name", name], ["Email", email], ["Phone", phone], ["Notes", notes]]),
       `Reference: ${reference}`,
@@ -464,7 +463,7 @@ export function inquiryTeamEmail({
 }
 
 // ---------------------------------------------------------------------------
-// Inspection report request
+// Vehicle report request
 // ---------------------------------------------------------------------------
 
 export function reportRequestClientEmail({
@@ -485,21 +484,21 @@ export function reportRequestClientEmail({
   const first = firstName(name);
   const href = link(`/inventory/${vehicleSlug}`);
   const next: [string, string][] = [
-    ["We pull the full history", "Title, accident and service records for this car."],
-    ["Your report arrives within 24 hours", "Sent to this email address, with the inspection findings."],
-    ["Ask us anything", "We'll walk you through the report and answer every question."],
+    ["We prepare your report", "The details we have on file for this car."],
+    ["It's sent to this address", "We email it once it's ready."],
+    ["Ask us anything", "We'll walk you through the report and answer your questions."],
   ];
   return {
     to: email,
     subject: `Your report request for the ${vehicleLabel} is confirmed`,
     html: layout({
       title: "Report request confirmed",
-      preheader: `Your inspection report for the ${vehicleLabel} is on its way within 24 hours.`,
+      preheader: `We've received your report request for the ${vehicleLabel}.`,
       audience: "client",
       content: [
         eyebrow("Report request confirmed"),
-        heading(`Your report is on its way, ${first}.`),
-        paragraph(`We're preparing the inspection and history report for the <strong style="color:${C.ink};">${e(vehicleLabel)}</strong>. Expect it in your inbox within 24 hours.`),
+        heading(`Request received, ${first}.`),
+        paragraph(`We're preparing the report for the <strong style="color:${C.ink};">${e(vehicleLabel)}</strong> and will email it to you once it's ready.`),
         spacer(8),
         vehicleCard({ label: "Report for", title: vehicleLabel, price: vehiclePrice, image: vehicleImage, href }),
         spacer(36),
@@ -519,7 +518,7 @@ export function reportRequestClientEmail({
     }),
     text: textEmail([
       `Hi ${first},`,
-      `We're preparing the inspection and history report for the ${vehicleLabel}. Expect it within 24 hours.`,
+      `We're preparing the report for the ${vehicleLabel} and will email it to you once it's ready.`,
       textSteps(next),
       textRows([["Name", name], ["Email", email], ["Phone", phone]]),
       `Reference: ${reference}`,
@@ -551,15 +550,14 @@ export function reportRequestTeamEmail({
     replyTo: email,
     subject: `Report request: ${vehicleLabel} — ${name}`,
     html: layout({
-      title: "New inspection report request",
-      preheader: `${name} wants the inspection report for the ${vehicleLabel}. Promised within 24 hours.`,
+      title: "New report request",
+      preheader: `${name} wants the report for the ${vehicleLabel}.`,
       audience: "team",
       content: [
         eyebrow("New lead · Report request"),
         heading(`${name} wants the report for the ${vehicleLabel}`),
         teamMeta(reference),
-        paragraph(`The customer was told to expect the report <strong style="color:${C.ink};">within 24 hours</strong>.`),
-        teamActions({ name, email, phone, subject: `Inspection report: ${vehicleLabel}`, leadId }),
+        teamActions({ name, email, phone, subject: `Report: ${vehicleLabel}`, leadId }),
         spacer(28),
         sectionLabel("Customer"),
         details([
@@ -572,7 +570,7 @@ export function reportRequestTeamEmail({
       ].join(""),
     }),
     text: textEmail([
-      `Report request: ${name} wants the inspection report for the ${vehicleLabel} (promised within 24 hours).`,
+      `Report request: ${name} wants the report for the ${vehicleLabel}.`,
       textRows([["Name", name], ["Email", email], ["Phone", phone], ["Listing", href], ["Reference", reference]]),
       `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
     ]),
@@ -587,20 +585,20 @@ export function sourcingClientEmail({ name, email, reference }: { name: string; 
   const first = firstName(name);
   const next: [string, string][] = [
     ["We review your wish list", "Spec, budget, colour and must-haves."],
-    ["We search our network", "Dealers, auctions and private sellers across Canada and the US."],
-    ["You get options within 24 hours", "Verified cars with history, pricing and delivery to your door."],
+    ["We search our network", "Our industry contacts across Canada and the US."],
+    ["We come back with options", "What we found, with pricing, for you to consider."],
   ];
   return {
     to: email,
     subject: "We're on the hunt for your next car",
     html: layout({
       title: "Sourcing request received",
-      preheader: `Thanks ${first}, we'll come back with options within 24 hours.`,
+      preheader: `Thanks ${first}, your sourcing request is with our team.`,
       audience: "client",
       content: [
         eyebrow("Sourcing request received"),
         heading(`We're on the hunt, ${first}.`),
-        paragraph("Thanks for telling us what you're after. Our team is already working through your request, and you'll hear from us with options within 24 hours."),
+        paragraph("Thanks for telling us what you're after. Our team will review your request and come back to you with options."),
         spacer(16),
         steps(next),
         spacer(32),
@@ -611,7 +609,7 @@ export function sourcingClientEmail({ name, email, reference }: { name: string; 
     }),
     text: textEmail([
       `Hi ${first},`,
-      "Thanks for telling us what you're after. You'll hear from us with options within 24 hours.",
+      "Thanks for telling us what you're after. Our team will review your request and come back to you with options.",
       textSteps(next),
       `Reference: ${reference}`,
       `Browse current inventory: ${link("/inventory")}`,
@@ -700,30 +698,50 @@ export function sourcingTeamEmail({
 }
 
 // ---------------------------------------------------------------------------
-// Sell your car
+// Selling a vehicle to us (private owners and dealers)
 // ---------------------------------------------------------------------------
 
-export function sellClientEmail({ name, email, reference }: { name: string; email: string; reference: string }): EmailMessage {
+export type DetailRow = [string, string | null | undefined, string?];
+
+export function sellerClientEmail({
+  name,
+  email,
+  reference,
+  vehicle,
+  rows,
+  photoCount,
+}: {
+  name: string;
+  email: string;
+  reference: string;
+  vehicle: string;
+  rows: DetailRow[];
+  photoCount: number;
+}): EmailMessage {
   const first = firstName(name);
   const next: [string, string][] = [
-    ["We review your car's details", "Market data, condition and comparable sales."],
-    ["You get a number within 24 hours", "A purchase offer, a consignment plan, or both."],
-    ["Inspection, paperwork, payment", "We handle the details and pay promptly once it's agreed."],
+    ["We review your vehicle", "We look at the details you sent and whether we can make a competitive offer."],
+    ["We talk through your options", "Including, where it applies, an eligible dealership trade-in arrangement."],
+    ["You decide how to move forward", "If the arrangement works for you, we coordinate the next steps together."],
   ];
+  const withPhotos: DetailRow[] = [...rows, ["Photos", photoCount ? `${photoCount} attached` : null]];
   return {
     to: email,
-    subject: "We've got your car's details",
+    subject: `We've received the details of your ${vehicle}`,
     html: layout({
-      title: "Car details received",
-      preheader: `Thanks ${first}, expect an offer or consignment plan within 24 hours.`,
+      title: "Vehicle details received",
+      preheader: `Thanks ${first}, our team will review your ${vehicle}.`,
       audience: "client",
       content: [
-        eyebrow("Details received"),
-        heading(`Thanks, ${first}. Let's get you a great number.`),
-        paragraph("We've received your car's details. Our team will come back within 24 hours with a purchase offer or a consignment plan."),
+        eyebrow("Vehicle details received"),
+        heading(`Thanks, ${first}. We'll take a look.`),
+        paragraph(`Your <strong style="color:${C.ink};">${e(vehicle)}</strong> is with our acquisition team. We'll review it and be in touch about what we can offer.`),
         spacer(16),
         steps(next),
         spacer(32),
+        sectionLabel("What you sent"),
+        details(withPhotos),
+        spacer(28),
         referenceBlock(reference),
         spacer(32),
         button("How selling to us works", link("/sell-your-car")),
@@ -731,71 +749,109 @@ export function sellClientEmail({ name, email, reference }: { name: string; emai
     }),
     text: textEmail([
       `Hi ${first},`,
-      "We've received your car's details. Expect a purchase offer or consignment plan within 24 hours.",
+      `Your ${vehicle} is with our acquisition team. We'll review it and be in touch about what we can offer.`,
       textSteps(next),
+      textRows(withPhotos),
       `Reference: ${reference}`,
     ]),
   };
 }
 
-export function sellTeamEmail({
+export function dealerClientEmail({
   name,
   email,
-  makeModel,
-  year,
-  mileage,
-  interest,
-  details: carDetails,
   reference,
-  leadId,
+  dealership,
+  requestLabel,
+  rows,
 }: {
   name: string;
   email: string;
-  makeModel: string;
-  year?: string;
-  mileage?: string;
-  interest: string;
-  details?: string;
   reference: string;
-  leadId?: string;
+  dealership: string;
+  requestLabel: string;
+  rows: DetailRow[];
 }): EmailMessage {
-  const car = [year, makeModel].filter(Boolean).join(" ");
-  const interestLabel = optionLabel(INTEREST_OPTIONS, interest);
+  const first = firstName(name);
   return {
-    to: TEAM_EMAIL,
-    replyTo: email,
-    subject: `Sell request: ${car} — ${name}`,
+    to: email,
+    subject: `${requestLabel}: request received`,
     html: layout({
-      title: "New sell request",
-      preheader: `${name} wants to sell a ${car}${interestLabel ? ` (${interestLabel})` : ""}. Offer promised within 24 hours.`,
-      audience: "team",
+      title: "Dealer request received",
+      preheader: `Thanks ${first}, ${dealership}'s request is with our wholesale team.`,
+      audience: "client",
       content: [
-        eyebrow("New lead · Sell request"),
-        heading(`${name} wants to sell a ${car}`),
-        teamMeta(reference),
-        teamActions({ name, email, subject: `Your ${car}`, leadId }),
+        eyebrow(`Dealer services · ${requestLabel}`),
+        heading(`Thanks, ${first}. We're on it.`),
+        paragraph(`${e(dealership)}'s request is with our wholesale team. We'll review it and be in touch with you directly.`),
+        spacer(16),
+        sectionLabel("What you sent"),
+        details(rows),
         spacer(28),
-        sectionLabel("The car"),
-        details([
-          ["Make & model", makeModel],
-          ["Year", year],
-          ["Mileage", mileage],
-          ["Interested in", interestLabel],
-        ]),
-        carDetails ? spacer(24) + quote("Condition & details", carDetails) : "",
-        spacer(28),
-        sectionLabel("Customer"),
-        details([
-          ["Name", name],
-          ["Email", email, `mailto:${email}`],
-        ]),
+        referenceBlock(reference),
+        spacer(32),
+        button("Dealer services", link("/dealer-services")),
       ].join(""),
     }),
     text: textEmail([
-      `Sell request: ${name} wants to sell a ${car}.`,
-      textRows([["Make & model", makeModel], ["Year", year], ["Mileage", mileage], ["Interested in", interestLabel], ["Details", carDetails]]),
-      textRows([["Name", name], ["Email", email], ["Reference", reference]]),
-      `Open in dashboard: ${link(leadId ? `/admin/leads/${leadId}` : "/admin/leads")}`,
+      `Hi ${first},`,
+      `${dealership}'s request is with our wholesale team. We'll review it and be in touch with you directly.`,
+      textRows(rows),
+      `Reference: ${reference}`,
+    ]),
+  };
+}
+
+/** Business-inbox notification for the acquisition and dealer forms. */
+export function acquisitionTeamEmail({
+  categoryLabel,
+  title,
+  name,
+  email,
+  phone,
+  reference,
+  leadId,
+  photoCount,
+  sections,
+  note,
+}: {
+  categoryLabel: string;
+  title: string;
+  name: string;
+  email: string;
+  phone?: string;
+  reference: string;
+  leadId: string;
+  photoCount: number;
+  sections: { label: string; rows: DetailRow[] }[];
+  note?: { label: string; text?: string };
+}): EmailMessage {
+  const photos = photoCount ? `${photoCount} photo${photoCount === 1 ? "" : "s"} attached. Open the lead to view them.` : null;
+  return {
+    to: TEAM_EMAIL,
+    replyTo: email,
+    subject: `${categoryLabel}: ${title} (${name})`,
+    html: layout({
+      title: `New ${categoryLabel.toLowerCase()}`,
+      preheader: `${title}${photoCount ? ` · ${photoCount} photo${photoCount === 1 ? "" : "s"}` : ""}`,
+      audience: "team",
+      content: [
+        eyebrow(`New lead · ${categoryLabel}`),
+        heading(title),
+        teamMeta(reference),
+        teamActions({ name, email, phone, subject: title, leadId }),
+        photos ? spacer(8) + paragraph(e(photos), `font-size:14px;color:${C.muted};`) : "",
+        ...sections.flatMap((section) => [spacer(24), sectionLabel(section.label), details(section.rows)]),
+        note?.text ? spacer(24) + quote(note.label, note.text) : "",
+      ].join(""),
+    }),
+    text: textEmail([
+      `${categoryLabel}: ${title}`,
+      ...sections.map((section) => `${section.label}\n${textRows(section.rows)}`),
+      note?.text && `${note.label}:\n${note.text.trim()}`,
+      photos,
+      `Reference: ${reference}`,
+      `Open in dashboard: ${link(`/admin/leads/${leadId}`)}`,
     ]),
   };
 }
@@ -821,12 +877,12 @@ export function contactClientEmail({
     subject: "We've got your message",
     html: layout({
       title: "Message received",
-      preheader: `Thanks ${first}, we usually reply within one business day.`,
+      preheader: `Thanks ${first}, your message is with our team.`,
       audience: "client",
       content: [
         eyebrow("Message received"),
         heading(`Thanks for reaching out, ${first}.`),
-        paragraph("Your message is with our team. We usually reply within one business day, often much sooner."),
+        paragraph("Your message is with our team and we'll be in touch."),
         message ? spacer(12) + quote(subject ? `Your message · ${subject}` : "Your message", message) : "",
         spacer(32),
         button("Browse current inventory", link("/inventory")),
@@ -834,7 +890,7 @@ export function contactClientEmail({
     }),
     text: textEmail([
       `Hi ${first},`,
-      "Your message is with our team. We usually reply within one business day.",
+      "Your message is with our team and we'll be in touch.",
       message && `Your message${subject ? ` (${subject})` : ""}:\n${message.trim()}`,
     ]),
   };

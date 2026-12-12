@@ -1,24 +1,27 @@
 import type { Metadata } from "next";
 import Hero from "@/components/home/Hero";
 import StatsBar from "@/components/home/StatsBar";
-import ServicesSection from "@/components/home/ServicesSection";
+import AcquisitionSection from "@/components/home/AcquisitionSection";
+import DealerTeaser from "@/components/home/DealerTeaser";
+import OverviewSection from "@/components/home/OverviewSection";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import CtaBanner from "@/components/home/CtaBanner";
-import StandardSection from "@/components/home/StandardSection";
 import CollectionSection from "@/components/home/CollectionSection";
+import TradeInSteps from "@/components/sell/TradeInSteps";
 import JsonLd from "@/components/seo/JsonLd";
 import { getFeaturedTestimonials } from "@/lib/testimonials";
 import { getFeaturedVehicle, getVehicles } from "@/lib/vehicles";
 import type { Vehicle } from "@/types/vehicle";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionary";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { websiteJsonLd } from "@/lib/seo/json-ld";
-import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: `${SITE_NAME} | Luxury & Performance Cars for Sale in Canada & the US`,
+  title: "Automotive Wholesale & Vehicle Acquisition | Edgeline Exports",
   absoluteTitle: true,
   description:
-    "Buy, sell, or source luxury, performance and exotic cars across Canada and the US. Inspected, history-verified inventory with cross-border delivery to your door.",
+    "Edgeline Exports buys vehicles of all makes and models from private owners and dealerships across Canada. Sell your car, get a dealer wholesale appraisal, or source a vehicle.",
   path: "/",
 });
 
@@ -36,11 +39,13 @@ async function getHomeVehicles(): Promise<{ vehicles: Vehicle[]; count: number }
 }
 
 export default async function Home() {
-  const [testimonials, featured, { vehicles, count }] = await Promise.all([
+  const [testimonials, featured, { vehicles, count }, locale] = await Promise.all([
     getFeaturedTestimonials(),
     getFeaturedVehicle(),
     getHomeVehicles(),
+    getLocale(),
   ]);
+  const t = getDictionary(locale);
 
   const forSale = vehicles.filter((vehicle) => vehicle.status !== "sold");
   // The hero shows a photograph, so it uses the featured car when it has one
@@ -53,9 +58,15 @@ export default async function Home() {
       <JsonLd data={websiteJsonLd()} />
       <Hero vehicle={heroVehicle} />
       <StatsBar />
-      <StandardSection />
+      <AcquisitionSection />
+      <DealerTeaser />
+      <section aria-labelledby="trade-in-heading" className="site-wrap site-section">
+        <TradeInSteps t={t} compact headingId="trade-in-heading" />
+      </section>
+      <div className="border-t border-line">
+        <OverviewSection />
+      </div>
       <CollectionSection vehicles={forSale.slice(0, COLLECTION_SIZE)} total={count} />
-      <ServicesSection />
       <TestimonialsSection testimonials={testimonials} />
       <CtaBanner />
     </>

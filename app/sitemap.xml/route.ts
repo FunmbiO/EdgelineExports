@@ -4,7 +4,18 @@ import { buildSitemapXml, type SitemapEntry } from "@/lib/seo/sitemap";
 
 export const revalidate = 600;
 
-const STATIC_PATHS = ["/", "/inventory", "/source-a-car", "/sell-your-car", "/about", "/contact", "/privacy"];
+// Selling and dealer pages first: they are the main business.
+const STATIC_PATHS = [
+  "/",
+  "/sell-your-car",
+  "/dealer-services",
+  "/wholesale-and-exports",
+  "/inventory",
+  "/source-a-car",
+  "/about",
+  "/contact",
+  "/privacy",
+];
 
 export async function GET() {
   let vehicles: Awaited<ReturnType<typeof getSitemapVehicles>>;

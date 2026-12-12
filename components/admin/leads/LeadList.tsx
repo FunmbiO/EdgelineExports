@@ -20,7 +20,7 @@ function StatusSelect({ lead, onChange }: { lead: Lead; onChange: (status: LeadS
         id={`status-${lead.id}`}
         value={lead.status}
         onChange={(e) => onChange(e.target.value as LeadStatus)}
-        className={`${selectClass} relative z-10 w-[8.5rem] py-2 sm:text-[13px]`}
+        className={`${selectClass} relative z-10 w-[9.5rem] py-2 sm:text-[13px]`}
       >
         {STATUS_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -78,6 +78,8 @@ export default function LeadList({ leads: initial }: { leads: Lead[] }) {
             <p className="mt-1 truncate font-body text-[13px] text-white/55">
               {lead.email}
               {lead.phone ? ` · ${lead.phone}` : ""}
+              {lead.province ? ` · ${lead.province}` : ""}
+              {lead.reference ? <span className="font-mono"> · {lead.reference}</span> : null}
             </p>
             {lead.notes && <p className="mt-1.5 line-clamp-1 font-body text-[13px] text-white/55">“{lead.notes}”</p>}
           </div>

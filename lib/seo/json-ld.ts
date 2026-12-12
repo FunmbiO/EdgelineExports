@@ -95,6 +95,36 @@ export function breadcrumbJsonLd(crumbs: Crumb[]): JsonLd {
   };
 }
 
+/** One of the business's services, provided by the Organization. No prices or ratings. */
+export function serviceJsonLd({ name, description, path, serviceType }: { name: string; description: string; path: string; serviceType: string }): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name,
+    serviceType,
+    description,
+    url: absoluteUrl(path),
+    provider: { "@id": ORGANIZATION_ID },
+    areaServed: [
+      { "@type": "Country", name: "Canada" },
+      { "@type": "Country", name: "United States" },
+    ],
+  };
+}
+
+/** Only for questions answered visibly on the same page. */
+export function faqJsonLd(items: readonly { q: string; a: string }[]): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+}
+
 export function itemListJsonLd(items: { name: string; path: string }[]): JsonLd {
   return {
     "@context": "https://schema.org",

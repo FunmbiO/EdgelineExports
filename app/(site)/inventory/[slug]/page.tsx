@@ -91,7 +91,7 @@ export default async function VehicleDetailPage({
   const priceText = hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest;
   const statusLabel = isSold ? t.inventoryFilters.sold : isReserved ? t.inventory.reserved : t.inventoryFilters.available;
   const headLabel = vehicle.badge && !isSold ? `${vehicle.badge} · ${statusLabel}` : statusLabel;
-  const assurances = [t.trustSignals.inspectionTitle, t.trustSignals.historyTitle, t.trustSignals.deliveryTitle];
+  const assurances = [t.trustSignals.askTitle, t.trustSignals.sellDescription, t.trustSignals.marketsTitle];
 
   return (
     <div className="bg-surface">

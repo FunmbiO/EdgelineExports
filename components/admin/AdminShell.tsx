@@ -10,6 +10,7 @@ import { focusRing } from "@/components/admin/ui/ui";
 import {
   CarIcon,
   ExternalIcon,
+  GridIcon,
   InboxIcon,
   LogOutIcon,
   MailIcon,
@@ -19,15 +20,16 @@ import {
 } from "@/components/admin/ui/icons";
 
 const NAV = [
+  { href: "/admin", label: "Dashboard", icon: GridIcon, exact: true },
+  { href: "/admin/leads", label: "Inquiries", icon: InboxIcon, countKey: "newLeads" as const },
   { href: "/admin/inventory", label: "Inventory", icon: CarIcon },
-  { href: "/admin/leads", label: "Leads", icon: InboxIcon, countKey: "newLeads" as const },
   { href: "/admin/testimonials", label: "Testimonials", icon: QuoteIcon },
   { href: "/admin/email", label: "Email", icon: MailIcon },
 ];
 
 function Brand() {
   return (
-    <Link href="/admin/inventory" className={`flex items-center gap-3 rounded-md ${focusRing}`} aria-label="Edgeline Exports admin — Inventory">
+    <Link href="/admin" className={`flex items-center gap-3 rounded-md ${focusRing}`} aria-label="Edgeline Exports admin — Dashboard">
       <Image src="/brand/edgeline-logo-white.png" alt="" width={501} height={145} className="h-7 w-auto" priority />
       <span className="rounded border border-white/15 px-1.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-white/55">
         Admin
@@ -40,8 +42,8 @@ function NavLinks({ newLeads, onNavigate }: { newLeads: number; onNavigate?: () 
   const pathname = usePathname() ?? "";
   return (
     <ul className="space-y-0.5">
-      {NAV.map(({ href, label, icon: Icon, countKey }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+      {NAV.map(({ href, label, icon: Icon, countKey, exact }) => {
+        const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
         const count = countKey === "newLeads" ? newLeads : 0;
         return (
           <li key={href}>

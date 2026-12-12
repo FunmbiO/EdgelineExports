@@ -30,7 +30,13 @@ function fakeFetch(responses: unknown[], captured: Captured[]): typeof fetch {
   }) as typeof fetch;
 }
 
-const config = { provider: "anthropic" as const, model: "claude-opus-5-5", apiKey: "test-key", webResearch: true };
+const config = {
+  provider: "anthropic" as const,
+  model: "claude-opus-5-5",
+  quickModel: "claude-haiku-5-5",
+  apiKey: "test-key",
+  webResearch: true,
+};
 
 test("research continues paused turns and only trusts tool-returned URLs", async () => {
   const captured: Captured[] = [];

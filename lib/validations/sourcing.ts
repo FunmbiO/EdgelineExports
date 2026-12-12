@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailField, honeypot, nameField, optionalPhone, optionalText, requiredText } from "@/lib/validations/fields";
 
 export const BUDGET_OPTIONS = [
   { value: "", label: "Select a budget" },
@@ -10,19 +11,19 @@ export const BUDGET_OPTIONS = [
 ] as const;
 
 export const sourcingRequestSchema = z.object({
-  name: z.string().min(2, "Please enter your name"),
-  email: z.string().email("Enter a valid email address"),
-  phone: z.string().optional(),
-  location: z.string().optional(),
-  make: z.string().min(1, "Make is required"),
-  model: z.string().optional(),
-  yearRange: z.string().optional(),
-  budget: z.string().optional(),
-  color: z.string().optional(),
-  mileage: z.string().optional(),
-  options: z.string().optional(),
-  notes: z.string().optional(),
-  hpField: z.string().max(0).optional(),
+  name: nameField,
+  email: emailField,
+  phone: optionalPhone,
+  location: optionalText(80),
+  make: requiredText(60, "Make is required"),
+  model: optionalText(80),
+  yearRange: optionalText(40),
+  budget: optionalText(20),
+  color: optionalText(60),
+  mileage: optionalText(40),
+  options: optionalText(1000),
+  notes: optionalText(2000),
+  hpField: honeypot,
 });
 
-export type SourcingRequestInput = z.infer<typeof sourcingRequestSchema>;
+export type SourcingRequestInput = z.input<typeof sourcingRequestSchema>;

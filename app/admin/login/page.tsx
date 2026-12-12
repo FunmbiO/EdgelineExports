@@ -33,7 +33,7 @@ function LoginForm() {
       const { error: signInError } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) throw signInError;
       // Only same-site admin paths are honoured as a return destination.
-      router.replace(next && next.startsWith("/admin/") ? next : "/admin/inventory");
+      router.replace(next && next.startsWith("/admin/") ? next : "/admin");
       router.refresh();
     } catch (err) {
       setError(friendlyAuthError(err instanceof Error ? err.message : "Sign-in failed."));

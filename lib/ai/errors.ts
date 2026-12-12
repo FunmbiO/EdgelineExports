@@ -2,6 +2,7 @@ export type AiErrorCode =
   | "not_configured"
   | "invalid_input"
   | "rate_limited"
+  | "budget_reached"
   | "provider_unavailable"
   | "timeout"
   | "refused"
@@ -12,6 +13,7 @@ const STATUS: Record<AiErrorCode, number> = {
   not_configured: 503,
   invalid_input: 400,
   rate_limited: 429,
+  budget_reached: 429,
   provider_unavailable: 502,
   timeout: 504,
   refused: 422,

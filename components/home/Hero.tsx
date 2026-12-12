@@ -1,7 +1,6 @@
-import Link from "next/link";
 import type { Vehicle } from "@/types/vehicle";
 import PickOfTheWeek from "@/components/inventory/PickOfTheWeek";
-import { INVENTORY_FILTERS } from "@/types/vehicle";
+import TrackedLink from "@/components/analytics/TrackedLink";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 
@@ -10,51 +9,38 @@ export default async function Hero({ vehicle }: { vehicle?: Vehicle | null }) {
   const t = getDictionary(locale);
 
   return (
-    <section aria-label={t.hero.eyebrow}>
-      <div className="site-wrap grid items-end gap-6 pb-8 pt-12 sm:pb-12 sm:pt-20 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-16 lg:pb-16 lg:pt-28">
+    <section aria-labelledby="hero-heading">
+      <div className="site-wrap grid items-end gap-8 pb-10 pt-12 sm:pb-14 sm:pt-20 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-16 lg:pb-20 lg:pt-28">
         <div className="fade-up">
           <p className="ui-label">{t.hero.eyebrow}</p>
-          <h1 className="mt-4 font-serif text-[clamp(3.2rem,8.4vw,7rem)] font-light leading-[0.96] tracking-[-0.02em] text-ink sm:mt-6">
+          <h1
+            id="hero-heading"
+            className="mt-4 font-serif text-[clamp(2.9rem,7.6vw,6.4rem)] font-light leading-[0.98] tracking-[-0.02em] text-ink sm:mt-6"
+          >
             {t.hero.titleLine1} <em className="font-light italic text-edgeline-red">{t.hero.titleHighlight}.</em>
           </h1>
         </div>
         <div className="fade-up">
-          <p className="max-w-[40ch] text-base text-ink-soft sm:text-[17px]">{t.hero.description}</p>
-          <div className="mt-3.5 flex flex-wrap gap-x-8">
-            <Link href="/inventory" className="tlink">
-              {t.hero.viewInventory} →
-            </Link>
-            <Link href="/source-a-car" className="tlink">
-              {t.hero.sourceACar} →
-            </Link>
-          </div>
+          <p className="max-w-[42ch] text-base text-ink-soft sm:text-[17px]">{t.hero.description}</p>
+        </div>
+      </div>
+
+      {/* Order is fixed at every width: View Inventory, Sell Your Car, Source a Car. Selling is the business, so it's the filled button. */}
+      <div className="site-wrap">
+        <div className="grid grid-cols-1 gap-3 border-b border-line pb-10 sm:grid-cols-3 sm:gap-4 sm:pb-14 lg:max-w-[880px]">
+          <TrackedLink location="hero" href="/inventory" className="btn min-h-[52px]">
+            {t.hero.viewInventory}
+          </TrackedLink>
+          <TrackedLink location="hero" href="/sell-your-car" className="btn btn-primary min-h-[52px]">
+            {t.hero.sellYourCar}
+          </TrackedLink>
+          <TrackedLink location="hero" href="/source-a-car" className="btn min-h-[52px]">
+            {t.hero.sourceACar}
+          </TrackedLink>
         </div>
       </div>
 
       {vehicle && <PickOfTheWeek vehicle={vehicle} label={t.home.featured} bleed />}
-
-      {/* A plain GET form onto the inventory page's existing filters. */}
-      <div className="site-wrap">
-        <form
-          action="/inventory"
-          method="get"
-          className="grid items-end gap-5 border-b border-line py-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-12"
-        >
-          <label className="block min-w-0">
-            <span className="ui-label mb-1.5 block">{t.home.browse}</span>
-            <select name="filter" defaultValue="available" className="field cursor-pointer">
-              {INVENTORY_FILTERS.map((filter) => (
-                <option key={filter.value} value={filter.value}>
-                  {t.inventoryFilters[filter.value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn btn-primary sm:min-w-[220px]">
-            {t.home.searchInventory}
-          </button>
-        </form>
-      </div>
     </section>
   );
 }

@@ -34,7 +34,7 @@ export function buildVehicleMetaDescription(vehicle: Vehicle): string {
 
   if (vehicle.status === "sold") {
     return truncateDescription(
-      `This ${title}${factText} has been sold by Edgeline Exports. Browse similar luxury and performance cars for sale, or let us source one for you.`,
+      `This ${title}${factText} has been sold by Edgeline Exports. Browse similar vehicles, or let us source one for you.`,
     );
   }
 

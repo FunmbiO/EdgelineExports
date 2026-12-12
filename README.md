@@ -1,6 +1,6 @@
 # Edgeline Exports
 
-Online-only dealership website. Next.js 14 (App Router) + TypeScript + Tailwind CSS, backed by Supabase (Postgres, Auth, Storage), transactional email via Resend, hosted on Vercel.
+Website and admin for Edgeline Exports, an automotive acquisition, wholesale and export business. Next.js 14 (App Router) + TypeScript + Tailwind CSS, backed by Supabase (Postgres, Auth, Storage), transactional email via Resend, hosted on Vercel.
 
 Public site: inventory with per-vehicle pages, sourcing / sell / contact forms, EN/FR and light/dark themes. Admin dashboard: inventory CMS with an AI listing assistant, an Instagram carousel generator, leads, testimonials and an email composer.
 
@@ -71,7 +71,20 @@ file. Server logs go to `test-results/`.
 4. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
 5. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.
 
-Results are cached for 30 days per normalised vehicle name; usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
+Results are cached for 30 days per normalised vehicle name (a cached answer costs nothing); usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
+
+**Cost.** Quick fill runs on Haiku (`AI_QUICK_MODEL`) and costs a fraction of a cent per car; *Verify with sources* uses the main model (`AI_MODEL`, Sonnet by default) plus up to 3 web searches and costs roughly 15–20 cents. Estimated spend for the month is computed from the token counts in `ai_requests`; once it reaches `AI_MONTHLY_BUDGET_USD` (default $10) AI autofill and caption polishing switch off until the 1st and say why. Set a spending limit in the Anthropic Console as a hard backstop.
+
+### Inquiries (Dashboard → Inquiries)
+
+Every public form (Sell Your Car, Dealer Services, vehicle inquiry and report, Source a Car, Contact) goes through one pipeline, `lib/inquiries/submit.ts`: honeypot, validation, per-IP rate limit, save, photos, emails. The visitor only sees "received" once the inquiry is stored; an email failure is logged but doesn't lose the inquiry. Each inquiry gets a reference (`EDG-XXXXXXXX`) shown to the visitor and in the dashboard.
+
+- **Categories:** private sale, trade-in evaluation (seller has a dealership offer or is buying another vehicle), dealer appraisal (fresh trade or specialty unit), aged inventory, wholesale purchasing, dealer relationship, sourcing, inventory inquiry, report request, general contact. Defined once in `lib/inquiries/categories.ts`.
+- **Statuses:** New, Under Review, Contacted, Offer Made, In Progress, Completed, Closed. The list can be searched (name, email, phone, reference) and filtered by status and category; **Archive** hides an inquiry without deleting it.
+- **Photos:** sellers and dealers can attach up to 8 photos. The browser resizes them and uploads straight to the private `inquiry-photos` bucket through one-time signed URLs (`/api/inquiry-uploads`); when the form is sent, each file is checked by its bytes (JPEG, PNG, WebP or HEIC) before it is attached. Admins see them through links that expire after an hour. Photos from forms that were never sent are deleted after 24 hours.
+- **Dashboard → Storage → Remove unused photos** deletes listing photos no vehicle uses (older than a day) and stale customer uploads.
+- New inquiries email the business inbox (`EDGELINE_TEAM_EMAIL`, else the contact address) and send the customer a confirmation. Customer emails make no promises about reply times.
+- The business figures on the home and About pages (vehicles sold, volume) live in `BUSINESS_STATS` in `lib/site.ts`; the turnaround text is in `lib/i18n/dictionary.ts`.
 
 ### Instagram post generator (Edit Vehicle)
 
@@ -93,8 +106,8 @@ Results are cached for 30 days per normalised vehicle name; usage is rate-limite
 
 Schema and seed data live in `supabase/`:
 
-- `supabase/migrations/` — run these against your Supabase project in filename order (via the SQL editor, or `supabase db push` if you use the Supabase CLI). `20261208000000_listing_seo_and_ai.sql` adds `vehicles.trim`, slug redirects and the AI usage/cache tables; it is additive only.
-- `supabase/seed.sql` — 10 sample vehicles matching the plan's mockup data. Run after migrations for local/staging.
+- `supabase/migrations/` — run these against your Supabase project in filename order (via the SQL editor, or `supabase db push` if you use the Supabase CLI). `20261208000000_listing_seo_and_ai.sql` adds `vehicles.trim`, slug redirects and the AI usage/cache tables; `20261212000000_acquisition_inquiries.sql` adds the inquiry categories and statuses, `leads.reference/archived_at/province`, the `inquiry_photos` table and the private `inquiry-photos` bucket. All are additive.
+- `supabase/seed.sql` — 10 **sample** vehicles for local/staging only. Never run it against production.
 
 ## Project structure
 

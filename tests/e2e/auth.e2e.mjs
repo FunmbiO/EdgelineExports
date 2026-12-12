@@ -129,7 +129,7 @@ for (const browserName of BROWSERS) {
 
       await page.getByLabel("Confirm new password").fill(NEW_PASSWORD);
       await page.getByRole("button", { name: "Save new password" }).click();
-      await page.waitForURL(/\/admin\/inventory/);
+      await page.waitForURL((u) => u.pathname === "/admin");
 
       const [changed] = await waitForEmail((m) => m.to === TEST_ADMIN.email && /password was changed/i.test(m.subject));
       assert.match(changed.html, /If this was you,/);
@@ -147,7 +147,7 @@ for (const browserName of BROWSERS) {
       await signInWith(freshPage, TEST_ADMIN.password);
       await freshPage.getByText(/email and password don't match/i).waitFor();
       await signInWith(freshPage, NEW_PASSWORD);
-      await freshPage.waitForURL(/\/admin\/inventory/);
+      await freshPage.waitForURL((u) => u.pathname === "/admin");
 
       // The link only works once.
       const reuse = await newContext(browser);

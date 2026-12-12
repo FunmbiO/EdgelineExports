@@ -44,7 +44,7 @@ for (const browserName of BROWSERS) {
       await page.getByLabel(/email/i).fill(TEST_ADMIN.email);
       await page.getByLabel("Password", { exact: true }).fill(TEST_ADMIN.password);
       await page.getByRole("button", { name: /sign in/i }).click();
-      await page.waitForURL((u) => u.pathname.startsWith("/admin/") && u.pathname !== "/admin/login");
+      await page.waitForURL((u) => u.pathname.startsWith("/admin") && u.pathname !== "/admin/login");
       assert.equal(new URL(page.url()).origin, BASE_URL);
       await context.close();
     });
@@ -56,7 +56,7 @@ for (const browserName of BROWSERS) {
       await page.getByRole("button", { name: "Open navigation" }).click();
       const drawer = page.getByRole("dialog", { name: "Admin navigation" });
       await drawer.waitFor();
-      await drawer.getByRole("link", { name: /^leads/i }).click();
+      await drawer.getByRole("link", { name: /^inquiries/i }).click();
       await page.waitForURL(/\/admin\/leads/);
       await drawer.waitFor({ state: "hidden" });
       await context.close();

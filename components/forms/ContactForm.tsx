@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { contactSchema, SUBJECT_OPTIONS, type ContactInput } from "@/lib/validations/contact";
@@ -8,94 +7,60 @@ import FormField from "@/components/forms/FormField";
 import FormTextarea from "@/components/forms/FormTextarea";
 import FormSelect from "@/components/forms/FormSelect";
 import SuccessState from "@/components/forms/SuccessState";
+import { SubmitRow } from "@/components/forms/FormParts";
+import { useInquirySubmit } from "@/components/forms/useInquirySubmit";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionary";
 
-export default function ContactForm({ locale }: { locale: Locale }) {
+export default function ContactForm({ locale, defaultSubject }: { locale: Locale; defaultSubject?: ContactInput["subject"] }) {
   const t = getDictionary(locale);
   const subjectOptions = SUBJECT_OPTIONS.map((o) => ({ ...o, label: t.subjectOptions[o.value] }));
-  const [reference, setReference] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { reference, error, submit, markStarted } = useInquirySubmit({
+    endpoint: "/api/contact",
+    form: "contact",
+    fallbackError: t.forms.somethingWentWrong,
+  });
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting, isValid },
+    formState: { errors, isSubmitting },
   } = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
-    mode: "onChange",
+    mode: "onTouched",
+    defaultValues: { subject: defaultSubject ?? "general" },
   });
 
-  const onSubmit = async (data: ContactInput) => {
-    setSubmitError(null);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(typeof json.error === "string" ? json.error : t.forms.somethingWentWrong);
-      }
-      setReference(json.reference ?? "EDG-000000");
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t.forms.somethingWentWrong);
-    }
-  };
-
   if (reference) {
-    return (
-      <SuccessState reference={reference} message={t.forms.contactSuccessMessage} locale={locale} />
-    );
+    return <SuccessState reference={reference} message={t.forms.contactSuccessMessage} locale={locale} />;
   }
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit((data) => submit(data, { category: data.subject }))}
+      onFocusCapture={markStarted}
+      noValidate
       className="space-y-8"
     >
-      <input
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        {...register("hpField")}
-        className="hidden"
-      />
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register("hpField")} className="hidden" />
 
       <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-        <FormField label={t.forms.fullName} registration={register("name")} error={errors.name?.message} />
+        <FormField label={t.forms.fullName} autoComplete="name" registration={register("name")} error={errors.name?.message} />
+        <FormField label={t.forms.email} type="email" autoComplete="email" inputMode="email" registration={register("email")} error={errors.email?.message} />
         <FormField
-          label={t.forms.email}
-          type="email"
-          registration={register("email")}
-          error={errors.email?.message}
+          label={t.forms.phone}
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          optional={t.forms.optional}
+          registration={register("phone")}
+          error={errors.phone?.message}
         />
+        <FormSelect label={t.forms.subject} options={subjectOptions} registration={register("subject")} error={errors.subject?.message} />
       </div>
 
-      <FormSelect
-        label={t.forms.subject}
-        options={subjectOptions}
-        registration={register("subject")}
-        error={errors.subject?.message}
-      />
+      <FormTextarea label={t.forms.message} rows={5} registration={register("message")} error={errors.message?.message} />
 
-      <FormTextarea
-        label={t.forms.message}
-        rows={5}
-        registration={register("message")}
-        error={errors.message?.message}
-      />
-
-      {submitError && <p className="text-sm text-edgeline-red">{submitError}</p>}
-
-      <button
-        type="submit"
-        disabled={!isValid || isSubmitting}
-        className="btn btn-primary w-full sm:w-auto sm:min-w-[240px]"
-      >
-        {isSubmitting ? t.forms.sending : t.forms.sendMessage}
-      </button>
+      <SubmitRow error={error} busy={isSubmitting} label={t.forms.sendMessage} busyLabel={t.forms.sending} />
     </form>
   );
 }
