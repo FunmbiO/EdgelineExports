@@ -152,6 +152,7 @@ export default function SellYourCarForm({ locale }: { locale: Locale }) {
             registration={register("phone")}
             error={errors.phone?.message}
           />
+          <div className="sm:col-span-2">
           <ChoiceGroup
             legend={f.preferredContact}
             name="preferredContact"
@@ -160,6 +161,7 @@ export default function SellYourCarForm({ locale }: { locale: Locale }) {
             registration={register("preferredContact")}
             error={errors.preferredContact?.message}
           />
+          </div>
         </div>
       </FormSection>
 
