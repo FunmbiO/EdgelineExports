@@ -1,6 +1,6 @@
 # Edgeline Exports
 
-Online-only dealership website. Next.js 14 (App Router) + TypeScript + Tailwind CSS, backed by Supabase (Postgres, Auth, Storage), transactional email via Resend, hosted on Vercel.
+Website and admin for Edgeline Exports, an automotive acquisition, wholesale and export business. Next.js 14 (App Router) + TypeScript + Tailwind CSS, backed by Supabase (Postgres, Auth, Storage), transactional email via Resend, hosted on Vercel.
 
 Public site: inventory with per-vehicle pages, sourcing / sell / contact forms, EN/FR and light/dark themes. Admin dashboard: inventory CMS with an AI listing assistant, an Instagram carousel generator, leads, testimonials and an email composer.
 
