@@ -16,6 +16,8 @@ const PUBLIC_PAGES = [
   "/privacy",
   "/source-a-car",
   "/sell-your-car",
+  "/dealer-services",
+  "/wholesale-and-exports",
   "/about",
   "/this-page-does-not-exist",
   "/admin/login",
@@ -24,12 +26,14 @@ const PUBLIC_PAGES = [
 ];
 
 const ADMIN_PAGES = [
+  "/admin",
   "/admin/inventory",
   "/admin/inventory/new",
   `/admin/inventory/${VEHICLE_ID(1)}/edit`,
   `/admin/inventory/${VEHICLE_ID(8)}/edit`,
   "/admin/leads",
   `/admin/leads/${VEHICLE_ID(101)}`,
+  `/admin/leads/${VEHICLE_ID(107)}`,
   "/admin/testimonials",
   "/admin/testimonials/new",
   "/admin/email",

@@ -59,7 +59,7 @@ export default async function ContactPage({ searchParams }: { searchParams: { to
                 </TrackedLink>
               </li>
               <li className="border-b border-line">
-                <TrackedLink location="contact_shortcuts" href="/dealer-services#request" className="flex min-h-[48px] items-center text-ink hover:underline hover:underline-offset-4">
+                <TrackedLink location="contact_shortcuts" href="/dealer-services#appraisal" className="flex min-h-[48px] items-center text-ink hover:underline hover:underline-offset-4">
                   {t.contactPage.shortcutDealer} →
                 </TrackedLink>
               </li>

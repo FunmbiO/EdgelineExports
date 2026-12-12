@@ -1,5 +1,6 @@
 // In-memory stand-in for the parts of Supabase the app uses (PostgREST
-// tables, password auth, the vehicle-images storage bucket), so end-to-end
+// tables, password auth, the vehicle-images and private inquiry-photos
+// storage buckets with signed uploads), so end-to-end
 // tests can exercise the real app — including the admin dashboard behind
 // real authentication — without touching the production project.
 //
@@ -11,7 +12,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildSeed, TEST_ADMIN } from "./seed.mjs";
+import { buildSeed, INQUIRY_PHOTO_FIXTURES, TEST_ADMIN } from "./seed.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] ?? process.env.MOCK_SUPABASE_PORT ?? 54329);
@@ -53,6 +54,29 @@ async function readBody(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   return Buffer.concat(chunks);
+}
+
+const uploadTokens = new Map(); // signed upload token -> "bucket/path"
+
+/** The file part of a multipart/form-data body (what storage-js and the browser uploader send). */
+function parseMultipartFile(body, contentType) {
+  const boundary = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+  if (!boundary) return null;
+  const marker = Buffer.from(`--${boundary[1] ?? boundary[2]}`);
+  let start = body.indexOf(marker);
+  while (start !== -1) {
+    const headerEnd = body.indexOf("\r\n\r\n", start);
+    if (headerEnd === -1) return null;
+    const headers = body.subarray(start, headerEnd).toString();
+    const next = body.indexOf(marker, headerEnd);
+    if (/filename=/i.test(headers)) {
+      const end = next === -1 ? body.length : next - 2; // drop the CRLF before the boundary
+      const type = headers.match(/content-type:\s*([^\r\n]+)/i)?.[1]?.trim() ?? "application/octet-stream";
+      return { type, data: body.subarray(headerEnd + 4, end) };
+    }
+    start = next;
+  }
+  return null;
 }
 
 function base64url(input) {
@@ -107,7 +131,7 @@ function compare(a, b) {
 }
 
 function likeToRegex(pattern, insensitive) {
-  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*");
+  const escaped = pattern.replace(/^"(.*)"$/, "$1").replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*");
   return new RegExp(`^${escaped}$`, insensitive ? "i" : "");
 }
 
@@ -195,7 +219,7 @@ function applyOrder(rows, order) {
 
 const DEFAULTS = {
   vehicles: () => ({ status: "draft", specs: {}, images: [], badge: null, color: null, description: null, trim: null }),
-  leads: () => ({ status: "active", notes: null, phone: null }),
+  leads: () => ({ status: "new", notes: null, phone: null, reference: null, province: null, archived_at: null }),
   testimonials: () => ({ featured: false, location: null }),
   sent_emails: () => ({ error: null }),
 };
@@ -282,7 +306,12 @@ async function handleRest(req, res, table, url) {
 function loadFixtureImages() {
   if (!fs.existsSync(FIXTURE_DIR)) return;
   for (const name of fs.readdirSync(FIXTURE_DIR)) {
-    files.set(`vehicle-images/fixtures/${name}`, { type: "image/jpeg", data: fs.readFileSync(path.join(FIXTURE_DIR, name)) });
+    files.set(`vehicle-images/fixtures/${name}`, { type: "image/jpeg", data: fs.readFileSync(path.join(FIXTURE_DIR, name)), created: "2026-01-01T00:00:00Z" });
+  }
+  // Photos attached to the seeded private-sale inquiry (see seed.mjs inquiry_photos).
+  for (const photo of INQUIRY_PHOTO_FIXTURES) {
+    const source = path.join(FIXTURE_DIR, photo.fixture);
+    if (fs.existsSync(source)) files.set(`inquiry-photos/${photo.path}`, { type: "image/jpeg", data: fs.readFileSync(source), created: "2026-01-01T00:00:00Z" });
   }
 }
 loadFixtureImages();
@@ -297,7 +326,9 @@ const server = http.createServer(async (req, res) => {
     // Test controls
     if (p === "/__reset" && req.method === "POST") {
       db = buildSeed(ORIGIN);
-      for (const key of [...files.keys()]) if (!key.startsWith("vehicle-images/fixtures/")) files.delete(key);
+      files.clear();
+      uploadTokens.clear();
+      loadFixtureImages();
       adminPassword = TEST_ADMIN.password;
       adminUser = structuredClone(TEST_ADMIN.user);
       recoveryTokens.clear();
@@ -305,6 +336,13 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === "/__db" && req.method === "GET") return send(res, 200, db);
+    if (p === "/__set" && req.method === "POST") {
+      // Replace one table's rows (e.g. an empty inventory).
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      db[body.table] = body.rows ?? [];
+      return send(res, 200, { ok: true });
+    }
+    if (p === "/__files" && req.method === "GET") return send(res, 200, [...files.keys()]);
     if (p === "/__health") return send(res, 200, { ok: true });
     if (p === "/__outbox" && req.method === "GET") return send(res, 200, outbox);
     if (p === "/__admin" && req.method === "GET") return send(res, 200, { user: adminUser, sessions: sessions.size });
@@ -392,6 +430,65 @@ const server = http.createServer(async (req, res) => {
     // REST
     if (p.startsWith("/rest/v1/")) return await handleRest(req, res, p.slice("/rest/v1/".length), url);
 
+    // Storage: signed uploads (the browser's private photo uploads)
+    const signUpload = p.match(/^\/storage\/v1\/object\/upload\/sign\/([^/]+)\/(.+)$/);
+    if (signUpload && req.method === "POST") {
+      const key = `${signUpload[1]}/${decodeURIComponent(signUpload[2])}`;
+      const token = crypto.randomBytes(12).toString("hex");
+      uploadTokens.set(token, key);
+      return send(res, 200, { url: `/object/upload/sign/${signUpload[1]}/${signUpload[2]}?token=${token}` });
+    }
+    if (signUpload && req.method === "PUT") {
+      const key = `${signUpload[1]}/${decodeURIComponent(signUpload[2])}`;
+      if (uploadTokens.get(url.searchParams.get("token")) !== key) return send(res, 400, { statusCode: "403", error: "InvalidSignature", message: "invalid signature" });
+      uploadTokens.delete(url.searchParams.get("token"));
+      const body = await readBody(req);
+      const part = parseMultipartFile(body, String(req.headers["content-type"] ?? ""));
+      files.set(key, { type: part?.type ?? "application/octet-stream", data: part?.data ?? body, created: new Date().toISOString() });
+      return send(res, 200, { Key: key });
+    }
+    const list = p.match(/^\/storage\/v1\/object\/list\/([^/]+)$/);
+    if (list && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      const prefix = body.prefix ? `${list[1]}/${String(body.prefix).replace(/\/$/, "")}/` : `${list[1]}/`;
+      const entries = new Map();
+      for (const [key, file] of files) {
+        if (!key.startsWith(prefix)) continue;
+        const rest = key.slice(prefix.length);
+        const [first, ...deeper] = rest.split("/");
+        if (deeper.length) entries.set(first, { name: first, id: null, created_at: null, updated_at: null, metadata: null });
+        else entries.set(first, { name: first, id: crypto.createHash("md5").update(key).digest("hex"), created_at: file.created ?? "2026-01-01T00:00:00Z", updated_at: file.created ?? "2026-01-01T00:00:00Z", metadata: { size: file.data.length, mimetype: file.type } });
+      }
+      return send(res, 200, [...entries.values()].slice(0, body.limit ?? 100));
+    }
+    if (p === "/storage/v1/object/move" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      const from = `${body.bucketId}/${body.sourceKey}`;
+      const file = files.get(from);
+      if (!file) return send(res, 404, { error: "not_found", message: "Object not found" });
+      files.delete(from);
+      files.set(`${body.bucketId}/${body.destinationKey}`, file);
+      return send(res, 200, { message: "Successfully moved" });
+    }
+    const signMany = p.match(/^\/storage\/v1\/object\/sign\/([^/]+)$/);
+    if (signMany && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      return send(res, 200, (body.paths ?? []).map((path) => ({
+        path,
+        error: files.has(`${signMany[1]}/${path}`) ? null : "Not found",
+        signedURL: files.has(`${signMany[1]}/${path}`) ? `/object/sign/${signMany[1]}/${path}?token=signed` : null,
+      })));
+    }
+    const signed = p.match(/^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/);
+    if (signed && req.method === "GET") {
+      const file = files.get(`${signed[1]}/${decodeURIComponent(signed[2])}`);
+      if (!file || url.searchParams.get("token") !== "signed") return send(res, 400, { error: "InvalidSignature" });
+      res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.data.length });
+      return res.end(file.data);
+    }
+    // Private buckets aren't readable through the public URL.
+    if (/^\/storage\/v1\/object\/public\/inquiry-photos\//.test(p)) return send(res, 400, { error: "Bucket not found" });
+
     // Storage
     const pub = p.match(/^\/storage\/v1\/object\/public\/(.+)$/);
     if (pub && (req.method === "GET" || req.method === "HEAD")) {
@@ -404,8 +501,15 @@ const server = http.createServer(async (req, res) => {
     if (obj && (req.method === "POST" || req.method === "PUT")) {
       const data = await readBody(req);
       const key = `${obj[1]}/${decodeURIComponent(obj[2])}`;
-      files.set(key, { type: req.headers["content-type"] ?? "application/octet-stream", data });
+      files.set(key, { type: req.headers["content-type"] ?? "application/octet-stream", data, created: new Date().toISOString() });
       return send(res, 200, { Key: key, Id: crypto.randomUUID() });
+    }
+    if (obj && req.method === "GET") {
+      // Authenticated download (service role).
+      const file = files.get(`${obj[1]}/${decodeURIComponent(obj[2])}`);
+      if (!file) return send(res, 404, { error: "not_found", message: "Object not found" });
+      res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.data.length });
+      return res.end(file.data);
     }
     const bucket = p.match(/^\/storage\/v1\/object\/([^/]+)\/?$/);
     if (bucket && req.method === "DELETE") {

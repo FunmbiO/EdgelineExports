@@ -62,7 +62,7 @@ export default async function DealerServicesPage() {
         title={d.title}
         subtitle={d.subtitle}
         actions={
-          <TrackedLink location="dealer_hero" href="#request" className="btn btn-primary sm:min-w-[280px]">
+          <TrackedLink location="dealer_hero" href="#appraisal" className="btn btn-primary sm:min-w-[280px]">
             {d.cta}
           </TrackedLink>
         }
@@ -128,7 +128,7 @@ export default async function DealerServicesPage() {
         </div>
       </section>
 
-      <section id="request" aria-labelledby="request-heading" className="scroll-mt-24">
+      <section id="appraisal" aria-labelledby="request-heading" className="scroll-mt-24">
         <div className="site-wrap site-section">
           <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-24">
             <div className="lg:sticky lg:top-28 lg:self-start">

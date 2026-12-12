@@ -39,7 +39,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
     <form onSubmit={handleSubmit((data) => submit(data))} onFocusCapture={markStarted} noValidate className="space-y-14">
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register("hpField")} className="hidden" />
 
-      <FormSection title={t.forms.yourDetails}>
+      <FormSection level={2} title={t.forms.yourDetails}>
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
           <FormField label={t.forms.fullName} autoComplete="name" registration={register("name")} error={errors.name?.message} />
           <FormField label={t.forms.email} type="email" autoComplete="email" inputMode="email" registration={register("email")} error={errors.email?.message} />
@@ -48,7 +48,7 @@ export default function SourceACarForm({ locale }: { locale: Locale }) {
         </div>
       </FormSection>
 
-      <FormSection title={t.forms.vehicleDetails}>
+      <FormSection level={2} title={t.forms.vehicleDetails}>
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
           <FormField label={t.forms.make} registration={register("make")} error={errors.make?.message} />
           <FormField label={t.forms.model} optional={opt} registration={register("model")} error={errors.model?.message} />

@@ -76,7 +76,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           </TrackedLink>
         </div>
 
-        <div className="col-start-3 flex items-center gap-3 xl:hidden">
+        <div className="col-start-3 flex items-center gap-4 xl:hidden">
           <TrackedLink location="nav_mobile" href="/sell-your-car" className="btn btn-primary hidden min-h-[40px] whitespace-nowrap px-4 text-[11px] sm:inline-flex">
             {t.nav.sellYourCar}
           </TrackedLink>

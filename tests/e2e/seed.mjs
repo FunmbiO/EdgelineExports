@@ -20,9 +20,15 @@ export const TEST_ADMIN = {
 
 export const FIXTURE_PHOTOS = Array.from({ length: 14 }, (_, i) => `car-${String(i + 1).padStart(2, "0")}.jpg`);
 
-const day = (n) => new Date(Date.UTC(2026, 10, 30) - n * 86400000).toISOString();
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+// Two private photos on the seeded private-sale inquiry (lead 107).
+export const INQUIRY_PHOTO_FIXTURES = [
+  { path: `leads/${id(107)}/front.jpg`, fixture: "car-01.jpg" },
+  { path: `leads/${id(107)}/odometer.jpg`, fixture: "car-02.jpg" },
+];
+
+const day = (n) => new Date(Date.UTC(2026, 10, 30) - n * 86400000).toISOString();
 export function buildSeed(origin) {
   const photo = (i) => `${origin}/storage/v1/object/public/vehicle-images/fixtures/${FIXTURE_PHOTOS[i % FIXTURE_PHOTOS.length]}`;
   const gallery = (start, count, label) =>
@@ -97,19 +103,28 @@ export function buildSeed(origin) {
     }),
   ];
 
-  const lead = (n, v) => ({ id: id(100 + n), created_at: day(n / 4), updated_at: day(n / 4), phone: null, notes: null, ...v });
+  const lead = (n, v) => ({
+    id: id(100 + n), created_at: day(n / 4), updated_at: day(n / 4), phone: null, notes: null,
+    reference: `EDG-${String(100 + n).padStart(8, "0")}`, province: null, archived_at: null, ...v,
+  });
   const leads = [
     lead(1, { name: "Jordan Avery", email: "jordan.avery@example.com", phone: "(506) 555-0142", source: "inquiry", status: "new" }),
     lead(2, { name: "Priya Nandakumar", email: "priya.n@example.com", source: "sourcing", status: "new" }),
     lead(3, { name: "Marc-André Thériault", email: "ma.theriault@example.com", phone: "(506) 555-0188", source: "sell", status: "contacted", notes: "Sent valuation range; waiting on service records." }),
-    lead(4, { name: "Chris O'Neill", email: "chris.oneill@example.com", source: "report", status: "active" }),
+    lead(4, { name: "Chris O'Neill", email: "chris.oneill@example.com", source: "report", status: "in_progress" }),
     lead(5, { name: "Dana Whitfield", email: "dana.whitfield@example.com", source: "contact", status: "closed", notes: "Purchased the Taycan." }),
+    // "active" is the old status; it must still display (as In Progress).
     lead(6, { name: "Sam Lee", email: "sam.lee@example.com", source: "inquiry", status: "active" }),
+    lead(7, { name: "Renée Gallant", email: "renee.gallant@example.com", phone: "(506) 555-0177", source: "trade_in", status: "under_review", province: "NB" }),
+    lead(8, { name: "Northshore Motors", email: "used@northshore.example.com", phone: "(902) 555-0110", source: "aged_inventory", status: "offer_made", province: "NS" }),
+    lead(9, { name: "Old Archive", email: "old.archive@example.com", source: "contact", status: "closed", archived_at: day(5) }),
   ];
 
   const form_submissions = [
     { id: id(201), type: "inquiry", lead_id: id(101), created_at: day(0.25), ip_address: "203.0.113.5", payload: { name: "Jordan Avery", email: "jordan.avery@example.com", phone: "(506) 555-0142", message: "Is the GT3 RS still available? Can you ship to Halifax?", vehicleSlug: "2023-porsche-911-gt3-rs", vehicleMake: "Porsche", vehicleModel: "911", vehicleYear: 2023, vehiclePrice: 329000 } },
     { id: id(202), type: "sourcing", lead_id: id(102), created_at: day(0.5), ip_address: "203.0.113.6", payload: { name: "Priya Nandakumar", email: "priya.n@example.com", make: "Porsche", model: "911 Turbo S", yearRange: "2021–2024", budget: "$250k–$300k", notes: "Prefer PTS colours." } },
+    { id: id(204), type: "trade_in", lead_id: id(107), created_at: day(1.75), ip_address: "203.0.113.8", payload: { year: "2019", make: "Honda", model: "CR-V", trim: "EX-L", mileage: "86,000", mileageUnit: "km", condition: "good", location: "Moncton", province: "NB", circumstance: "dealer_offer", offerAmount: "18,500", dealershipName: "Riverview Toyota", dealershipProvince: "NB", name: "Renée Gallant", email: "renee.gallant@example.com", phone: "(506) 555-0177", preferredContact: "phone" } },
+    { id: id(205), type: "aged_inventory", lead_id: id(108), created_at: day(2), ip_address: "203.0.113.9", payload: { dealershipName: "Northshore Motors", position: "Used Car Manager", province: "NS", request: "aged_inventory", unitCount: "6", details: "Six units over 90 days; mostly trucks." } },
     { id: id(203), type: "sell", lead_id: id(103), created_at: day(0.75), ip_address: "203.0.113.7", payload: { name: "Marc-André Thériault", email: "ma.theriault@example.com", year: "2019", make: "Audi", model: "RS 5", mileage: "41,000", details: "Clean title, winter tires included." } },
   ];
 
@@ -124,5 +139,9 @@ export function buildSeed(origin) {
     { id: id(402), recipient_email: "bounce@example.com", subject: "Follow-up", message: "…", status: "failed", error: "Domain not verified", created_at: day(3) },
   ];
 
-  return { vehicles, leads, form_submissions, testimonials, sent_emails, vehicle_slug_redirects: [], ai_requests: [], ai_vehicle_cache: [] };
+  const inquiry_photos = INQUIRY_PHOTO_FIXTURES.map((photo, i) => ({
+    id: id(501 + i), lead_id: id(107), storage_path: photo.path, content_type: "image/jpeg", size_bytes: 1000, created_at: day(1.75),
+  }));
+
+  return { vehicles, leads, form_submissions, inquiry_photos, testimonials, sent_emails, vehicle_slug_redirects: [], ai_requests: [], ai_vehicle_cache: [] };
 }

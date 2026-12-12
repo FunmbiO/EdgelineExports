@@ -53,7 +53,7 @@ export default async function CtaBanner({ showSourcing = true }: { showSourcing?
               <TrackedLink location="final_cta" href="/sell-your-car#evaluate" className="btn btn-primary sm:min-w-[220px]">
                 {c.sellButton}
               </TrackedLink>
-              <TrackedLink location="final_cta" href="/dealer-services#request" className="btn sm:min-w-[220px]">
+              <TrackedLink location="final_cta" href="/dealer-services#appraisal" className="btn sm:min-w-[220px]">
                 {c.dealerButton}
               </TrackedLink>
             </div>

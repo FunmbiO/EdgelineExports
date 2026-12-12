@@ -54,6 +54,17 @@ export async function readDb() {
   return (await fetch(`${MOCK_URL}/__db`)).json();
 }
 
+/** Replaces one table in the mock database. */
+export async function setTable(table, rows) {
+  const res = await fetch(`${MOCK_URL}/__set`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table, rows }) });
+  if (!res.ok) throw new Error(`mock set failed: ${res.status}`);
+}
+
+/** Storage keys ("bucket/path") held by the mock. */
+export async function storedFiles() {
+  return (await fetch(`${MOCK_URL}/__files`)).json();
+}
+
 /** Emails the app sent (captured by the mock's Resend endpoint). */
 export async function outbox() {
   return (await fetch(`${MOCK_URL}/__outbox`)).json();

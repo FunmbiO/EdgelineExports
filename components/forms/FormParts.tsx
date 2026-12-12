@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { FieldLabel, FieldMessages, describedBy } from "@/components/forms/FormField";
 
-export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+export function FormSection({ title, children, level = 3 }: { title: string; children: ReactNode; level?: 2 | 3 }) {
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <section>
-      <h3 className="mb-6 flex items-baseline gap-3 border-t border-ink pt-4 font-serif text-[1.6rem] font-light leading-tight text-ink">
+      <Heading className="mb-6 flex items-baseline gap-3 border-t border-ink pt-4 font-serif text-[1.6rem] font-light leading-tight text-ink">
         {title}
-      </h3>
+      </Heading>
       {children}
     </section>
   );
