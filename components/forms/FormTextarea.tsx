@@ -1,4 +1,5 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { FieldLabel, FieldMessages, describedBy } from "@/components/forms/FormField";
 
 export default function FormTextarea({
   label,
@@ -6,29 +7,34 @@ export default function FormTextarea({
   error,
   placeholder,
   rows = 4,
+  optional,
+  hint,
+  maxLength,
 }: {
   label: string;
   registration: UseFormRegisterReturn;
   error?: string;
   placeholder?: string;
   rows?: number;
+  optional?: string;
+  hint?: string;
+  maxLength?: number;
 }) {
+  const name = registration.name;
   return (
     <div>
-      <label
-        htmlFor={registration.name}
-        className="ui-label block"
-      >
-        {label}
-      </label>
+      <FieldLabel htmlFor={name} label={label} optional={optional} />
       <textarea
-        id={registration.name}
+        id={name}
         rows={rows}
         placeholder={placeholder}
+        maxLength={maxLength}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(name, hint, error)}
         {...registration}
         className="field mt-1 resize-none"
       />
-      {error && <p className="mt-1.5 text-xs text-edgeline-red">{error}</p>}
+      <FieldMessages name={name} hint={hint} error={error} />
     </div>
   );
 }

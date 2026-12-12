@@ -1,138 +1,77 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  sourcingRequestSchema,
-  BUDGET_OPTIONS,
-  type SourcingRequestInput,
-} from "@/lib/validations/sourcing";
+import { sourcingRequestSchema, BUDGET_OPTIONS, type SourcingRequestInput } from "@/lib/validations/sourcing";
 import FormField from "@/components/forms/FormField";
 import FormTextarea from "@/components/forms/FormTextarea";
 import FormSelect from "@/components/forms/FormSelect";
 import SuccessState from "@/components/forms/SuccessState";
+import { FormSection, SubmitRow } from "@/components/forms/FormParts";
+import { useInquirySubmit } from "@/components/forms/useInquirySubmit";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionary";
 
 export default function SourceACarForm({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   const budgetOptions = BUDGET_OPTIONS.map((o) => ({ ...o, label: t.budgetOptions[o.value] }));
-  const [reference, setReference] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { reference, error, submit, markStarted } = useInquirySubmit({
+    endpoint: "/api/sourcing-request",
+    form: "sourcing",
+    fallbackError: t.forms.somethingWentWrong,
+  });
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting, isValid },
+    formState: { errors, isSubmitting },
   } = useForm<SourcingRequestInput>({
     resolver: zodResolver(sourcingRequestSchema),
-    mode: "onChange",
+    mode: "onTouched",
   });
 
-  const onSubmit = async (data: SourcingRequestInput) => {
-    setSubmitError(null);
-    try {
-      const res = await fetch("/api/sourcing-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(typeof json.error === "string" ? json.error : t.forms.somethingWentWrong);
-      }
-      setReference(json.reference);
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t.forms.somethingWentWrong);
-    }
-  };
-
   if (reference) {
-    return (
-      <SuccessState reference={reference} message={t.forms.sourceSuccessMessage} locale={locale} />
-    );
+    return <SuccessState reference={reference} message={t.forms.sourceSuccessMessage} locale={locale} />;
   }
 
+  const opt = t.forms.optional;
+
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="space-y-14"
-    >
-      <input
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        {...register("hpField")}
-        className="hidden"
-      />
+    <form onSubmit={handleSubmit((data) => submit(data))} onFocusCapture={markStarted} noValidate className="space-y-14">
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register("hpField")} className="hidden" />
 
-      <div>
-        <h2 className="border-t border-ink pt-4 text-xs font-semibold uppercase tracking-[0.18em] text-ink">
-          {t.forms.yourDetails}
-        </h2>
-        <div className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
-          <FormField label={t.forms.fullName} registration={register("name")} error={errors.name?.message} />
-          <FormField
-            label={t.forms.email}
-            type="email"
-            registration={register("email")}
-            error={errors.email?.message}
-          />
-          <FormField label={t.forms.phone} type="tel" registration={register("phone")} error={errors.phone?.message} />
-          <FormField label={t.forms.location} registration={register("location")} error={errors.location?.message} />
+      <FormSection title={t.forms.yourDetails}>
+        <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          <FormField label={t.forms.fullName} autoComplete="name" registration={register("name")} error={errors.name?.message} />
+          <FormField label={t.forms.email} type="email" autoComplete="email" inputMode="email" registration={register("email")} error={errors.email?.message} />
+          <FormField label={t.forms.phone} optional={opt} type="tel" autoComplete="tel" inputMode="tel" registration={register("phone")} error={errors.phone?.message} />
+          <FormField label={t.forms.location} optional={opt} autoComplete="address-level2" registration={register("location")} error={errors.location?.message} />
         </div>
-      </div>
+      </FormSection>
 
-      <div>
-        <h2 className="border-t border-ink pt-4 text-xs font-semibold uppercase tracking-[0.18em] text-ink">
-          {t.forms.vehicleDetails}
-        </h2>
-        <div className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+      <FormSection title={t.forms.vehicleDetails}>
+        <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
           <FormField label={t.forms.make} registration={register("make")} error={errors.make?.message} />
-          <FormField label={t.forms.model} registration={register("model")} error={errors.model?.message} />
-          <FormField
-            label={t.forms.yearRange}
-            placeholder={t.forms.yearRangePlaceholder}
-            registration={register("yearRange")}
-            error={errors.yearRange?.message}
-          />
-          <FormSelect
-            label={t.forms.budget}
-            options={budgetOptions}
-            registration={register("budget")}
-            error={errors.budget?.message}
-          />
-          <FormField label={t.forms.color} registration={register("color")} error={errors.color?.message} />
-          <FormField
-            label={t.forms.mileage}
-            placeholder={t.forms.mileagePlaceholderSource}
-            registration={register("mileage")}
-            error={errors.mileage?.message}
-          />
+          <FormField label={t.forms.model} optional={opt} registration={register("model")} error={errors.model?.message} />
+          <FormField label={t.forms.yearRange} optional={opt} placeholder={t.forms.yearRangePlaceholder} registration={register("yearRange")} error={errors.yearRange?.message} />
+          <FormSelect label={t.forms.budget} optional={opt} options={budgetOptions} registration={register("budget")} error={errors.budget?.message} />
+          <FormField label={t.forms.color} optional={opt} registration={register("color")} error={errors.color?.message} />
+          <FormField label={t.forms.mileage} optional={opt} placeholder={t.forms.mileagePlaceholderSource} registration={register("mileage")} error={errors.mileage?.message} />
         </div>
         <div className="mt-8">
           <FormTextarea
             label={t.forms.mustHaveOptions}
+            optional={opt}
             placeholder={t.forms.mustHaveOptionsPlaceholder}
             registration={register("options")}
             error={errors.options?.message}
           />
         </div>
         <div className="mt-8">
-          <FormTextarea label={t.forms.additionalNotes} registration={register("notes")} error={errors.notes?.message} />
+          <FormTextarea label={t.forms.additionalNotes} optional={opt} registration={register("notes")} error={errors.notes?.message} />
         </div>
-      </div>
+      </FormSection>
 
-      {submitError && <p className="text-sm text-edgeline-red">{submitError}</p>}
-
-      <button
-        type="submit"
-        disabled={!isValid || isSubmitting}
-        className="btn btn-primary w-full sm:w-auto sm:min-w-[240px]"
-      >
-        {isSubmitting ? t.forms.submitting : t.forms.submitRequest}
-      </button>
+      <SubmitRow error={error} busy={isSubmitting} label={t.forms.submitRequest} busyLabel={t.forms.submitting} />
     </form>
   );
 }
