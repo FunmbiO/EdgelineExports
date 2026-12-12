@@ -89,7 +89,7 @@ function ResetPasswordForm() {
       await supabase.auth.signOut({ scope: "others" }).catch(() => {});
       await fetch("/api/admin/security/password-changed", { method: "POST" }).catch(() => {});
 
-      router.replace("/admin/inventory");
+      router.replace("/admin");
       router.refresh();
     } catch (err) {
       setError(updateError(err instanceof Error ? err : {}));

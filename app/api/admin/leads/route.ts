@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/auth/require-admin";
 import { getLeads } from "@/lib/leads";
-import type { LeadStatus } from "@/types/lead";
+import { isCategory, isStatus } from "@/lib/inquiries/categories";
 
 export const dynamic = "force-dynamic";
-
-const VALID_STATUSES: LeadStatus[] = ["new", "contacted", "active", "closed"];
 
 export async function GET(request: NextRequest) {
   const user = await requireAdminUser();
@@ -13,13 +11,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const statusParam = request.nextUrl.searchParams.get("status");
-  const status = VALID_STATUSES.includes(statusParam as LeadStatus)
-    ? (statusParam as LeadStatus)
-    : undefined;
+  const params = request.nextUrl.searchParams;
+  const status = params.get("status");
+  const category = params.get("category");
 
   try {
-    const leads = await getLeads(status);
+    const leads = await getLeads({
+      status: isStatus(status) ? status : undefined,
+      category: isCategory(category) ? category : undefined,
+      q: params.get("q") ?? undefined,
+      archived: params.get("archived") === "1",
+    });
     return NextResponse.json({ leads });
   } catch (err) {
     console.error("getLeads failed:", err);

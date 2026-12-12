@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Section, focusRing, inputClass } from "@/components/admin/ui/ui";
-import { CheckIcon } from "@/components/admin/ui/icons";
+import { ArchiveIcon, CheckIcon } from "@/components/admin/ui/icons";
 import { useLeadUpdate } from "@/components/admin/leads/useLeadUpdate";
 import { useUnsavedChanges } from "@/components/admin/useUnsavedChanges";
 import { STATUS_OPTIONS } from "@/lib/lead-status";
@@ -26,6 +26,14 @@ export default function LeadDetailPanel({ lead }: { lead: Lead }) {
     const ok = await updateLead(lead.id, { status: next }, `Marked ${STATUS_OPTIONS.find((o) => o.value === next)?.label.toLowerCase()}`);
     if (!ok) setStatus(previous);
     setSavingStatus(false);
+  };
+
+  const [archiving, setArchiving] = useState(false);
+  const archived = Boolean(lead.archivedAt);
+  const toggleArchive = async () => {
+    setArchiving(true);
+    await updateLead(lead.id, { archived: !archived }, archived ? "Moved back to inquiries" : "Archived");
+    setArchiving(false);
   };
 
   const saveNotes = async () => {
@@ -83,6 +91,15 @@ export default function LeadDetailPanel({ lead }: { lead: Lead }) {
             Save notes
           </Button>
         </div>
+      </Section>
+
+      <Section
+        title={archived ? "Archived" : "Archive"}
+        description={archived ? "Hidden from the main list. Restore it to bring it back." : "Hide this inquiry from the main list. Nothing is deleted."}
+      >
+        <Button variant="secondary" onClick={toggleArchive} loading={archiving}>
+          <ArchiveIcon className="h-4 w-4" /> {archived ? "Restore inquiry" : "Archive inquiry"}
+        </Button>
       </Section>
     </div>
   );
