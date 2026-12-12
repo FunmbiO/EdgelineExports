@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import type { Crumb } from "@/lib/seo/json-ld";
 
@@ -6,11 +7,14 @@ export default function PageHeader({
   title,
   subtitle,
   crumbs,
+  actions,
 }: {
   label: string;
   title: string;
   subtitle?: string;
   crumbs?: Crumb[];
+  /** Call-to-action buttons under the subtitle. */
+  actions?: ReactNode;
 }) {
   return (
     <div className="border-b border-line bg-surface">
@@ -23,7 +27,12 @@ export default function PageHeader({
               {title}
             </h1>
           </div>
-          {subtitle && <p className="max-w-[40ch] text-base text-ink-soft sm:text-[17px]">{subtitle}</p>}
+          {(subtitle || actions) && (
+            <div>
+              {subtitle && <p className="max-w-[44ch] text-base text-ink-soft sm:text-[17px]">{subtitle}</p>}
+              {actions && <div className="mt-6 flex flex-col gap-3 sm:flex-row">{actions}</div>}
+            </div>
+          )}
         </div>
       </div>
     </div>

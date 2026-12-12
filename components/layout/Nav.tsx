@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Logo from "@/components/layout/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import LanguageToggle from "@/components/ui/LanguageToggle";
+import TrackedLink from "@/components/analytics/TrackedLink";
 import type { Theme } from "@/lib/theme/server";
 import type { Locale } from "@/lib/i18n/dictionary";
 import { getDictionary } from "@/lib/i18n/dictionary";
@@ -15,17 +16,25 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
   const pathname = usePathname();
   const t = getDictionary(locale);
 
+  // Selling comes first: it's most of the business.
   const NAV_LINKS = [
+    { href: "/sell-your-car", label: t.nav.sellYourCar },
+    { href: "/dealer-services", label: t.nav.dealerServices },
     { href: "/inventory", label: t.nav.inventory },
     { href: "/source-a-car", label: t.nav.sourceACar },
-    { href: "/sell-your-car", label: t.nav.sellYourCar },
     { href: "/about", label: t.nav.about },
     { href: "/contact", label: t.nav.contact },
   ];
-  const MENU_LINKS = [{ href: "/", label: t.footer.home }, ...NAV_LINKS];
+  const MENU_LINKS = [{ href: "/", label: t.nav.home }, ...NAV_LINKS, { href: "/wholesale-and-exports", label: t.nav.wholesale }];
 
   const isCurrent = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+  // Tell the sticky mobile sell bar to step aside while the menu is open.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-menu-open", open);
+    return () => document.documentElement.removeAttribute("data-menu-open");
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-t-2 border-b-line border-t-edgeline-red bg-surface">
@@ -34,8 +43,8 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           <Logo priority variant={theme === "dark" ? "dark" : "light"} className="h-14 w-auto sm:h-16" />
         </Link>
 
-        <nav aria-label="Main" className="hidden justify-center gap-[clamp(14px,1.9vw,36px)] xl:flex">
-          {NAV_LINKS.map((link) => (
+        <nav aria-label="Main" className="hidden justify-center gap-[clamp(12px,1.5vw,30px)] xl:flex">
+          {NAV_LINKS.slice(1).map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -57,12 +66,20 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           >
             {t.nav.admin}
           </Link>
-          <Link href="/source-a-car" className="btn min-h-[44px] whitespace-nowrap px-5">
-            {t.nav.findMyCar}
-          </Link>
+          <TrackedLink
+            location="nav"
+            href="/sell-your-car"
+            aria-current={isCurrent("/sell-your-car") ? "page" : undefined}
+            className="btn btn-primary min-h-[44px] whitespace-nowrap px-5"
+          >
+            {t.nav.sellYourCar}
+          </TrackedLink>
         </div>
 
-        <div className="col-start-3 flex items-center gap-4 xl:hidden">
+        <div className="col-start-3 flex items-center gap-3 xl:hidden">
+          <TrackedLink location="nav_mobile" href="/sell-your-car" className="btn btn-primary hidden min-h-[40px] whitespace-nowrap px-4 text-[11px] sm:inline-flex">
+            {t.nav.sellYourCar}
+          </TrackedLink>
           <LanguageToggle locale={locale} />
           <ThemeToggle theme={theme} />
           <button
@@ -78,9 +95,12 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
       </div>
 
       {open && (
-        <nav id="site-menu" aria-label="Main" className="border-t border-line xl:hidden">
+        <nav id="site-menu" aria-label="Main" className="max-h-[calc(100dvh-80px)] overflow-y-auto border-t border-line xl:hidden">
           <div className="site-wrap pb-6">
-            <ul>
+            <TrackedLink location="menu" href="/sell-your-car" onClick={() => setOpen(false)} className="btn btn-primary mt-5 w-full">
+              {t.nav.sellYourCar}
+            </TrackedLink>
+            <ul className="mt-3">
               {MENU_LINKS.map((link) => (
                 <li key={link.href} className="border-b border-line">
                   <Link
@@ -94,9 +114,6 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
                 </li>
               ))}
             </ul>
-            <Link href="/source-a-car" onClick={() => setOpen(false)} className="btn btn-primary mt-6 w-full">
-              {t.nav.findMyCar}
-            </Link>
             <Link
               href="/admin/login"
               rel="nofollow"

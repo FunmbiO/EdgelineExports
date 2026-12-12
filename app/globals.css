@@ -56,6 +56,17 @@ body {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* Room for the sticky mobile "Sell your car" bar, so it never covers the end
+   of the page. Only on phones, and only where the bar is shown. */
+@media (max-width: 767px) {
+  html[data-sell-bar] body {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  html[data-menu-open] .sell-bar {
+    display: none;
+  }
+}
+
 h1,
 h2,
 h3,
