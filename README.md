@@ -75,6 +75,17 @@ Results are cached for 30 days per normalised vehicle name (a cached answer cost
 
 **Cost.** Quick fill runs on Haiku (`AI_QUICK_MODEL`) and costs a fraction of a cent per car; *Verify with sources* uses the main model (`AI_MODEL`, Sonnet by default) plus up to 3 web searches and costs roughly 15–20 cents. Estimated spend for the month is computed from the token counts in `ai_requests`; once it reaches `AI_MONTHLY_BUDGET_USD` (default $10) AI autofill and caption polishing switch off until the 1st and say why. Set a spending limit in the Anthropic Console as a hard backstop.
 
+### Inquiries (Dashboard → Inquiries)
+
+Every public form (Sell Your Car, Dealer Services, vehicle inquiry and report, Source a Car, Contact) goes through one pipeline, `lib/inquiries/submit.ts`: honeypot, validation, per-IP rate limit, save, photos, emails. The visitor only sees "received" once the inquiry is stored; an email failure is logged but doesn't lose the inquiry. Each inquiry gets a reference (`EDG-XXXXXXXX`) shown to the visitor and in the dashboard.
+
+- **Categories:** private sale, trade-in evaluation (seller has a dealership offer or is buying another vehicle), dealer appraisal (fresh trade or specialty unit), aged inventory, wholesale purchasing, dealer relationship, sourcing, inventory inquiry, report request, general contact. Defined once in `lib/inquiries/categories.ts`.
+- **Statuses:** New, Under Review, Contacted, Offer Made, In Progress, Completed, Closed. The list can be searched (name, email, phone, reference) and filtered by status and category; **Archive** hides an inquiry without deleting it.
+- **Photos:** sellers and dealers can attach up to 8 photos. The browser resizes them and uploads straight to the private `inquiry-photos` bucket through one-time signed URLs (`/api/inquiry-uploads`); when the form is sent, each file is checked by its bytes (JPEG, PNG, WebP or HEIC) before it is attached. Admins see them through links that expire after an hour. Photos from forms that were never sent are deleted after 24 hours.
+- **Dashboard → Storage → Remove unused photos** deletes listing photos no vehicle uses (older than a day) and stale customer uploads.
+- New inquiries email the business inbox (`EDGELINE_TEAM_EMAIL`, else the contact address) and send the customer a confirmation. Customer emails make no promises about reply times.
+- The business figures on the home and About pages (vehicles sold, volume) live in `BUSINESS_STATS` in `lib/site.ts`; the turnaround text is in `lib/i18n/dictionary.ts`.
+
 ### Instagram post generator (Edit Vehicle)
 
 **Generate For Sale Post** / **Generate Sold Post** open a studio that builds a 4:5 (1080×1350) or 1:1 (1080×1080) carousel from the listing photos: branded cover, photo slides, optional specs and contact slides (up to 20 slides; at least 5 when the listing has 5+ photos). You can include/exclude and reorder photos, pick the cover, switch fill/fit, zoom and drag to reposition, and edit every text. Downloads: a ZIP (`<slug>-<type>/01-cover.jpg … caption.txt`), all slides, the current slide, or the device share sheet. On phones and tablets, **Save all** and **This slide** open the share sheet instead (choose *Save Images* to put them in Photos), because mobile browsers save downloads to Files and iOS blocks more than one download per tap; phones that can't share files get a single ZIP. The caption is written from listing data; **Refine with AI** optionally polishes it and is rejected if it adds figures not on the listing. Generating a post never changes the listing's status.
@@ -95,8 +106,8 @@ Results are cached for 30 days per normalised vehicle name (a cached answer cost
 
 Schema and seed data live in `supabase/`:
 
-- `supabase/migrations/` — run these against your Supabase project in filename order (via the SQL editor, or `supabase db push` if you use the Supabase CLI). `20261208000000_listing_seo_and_ai.sql` adds `vehicles.trim`, slug redirects and the AI usage/cache tables; it is additive only.
-- `supabase/seed.sql` — 10 sample vehicles matching the plan's mockup data. Run after migrations for local/staging.
+- `supabase/migrations/` — run these against your Supabase project in filename order (via the SQL editor, or `supabase db push` if you use the Supabase CLI). `20261208000000_listing_seo_and_ai.sql` adds `vehicles.trim`, slug redirects and the AI usage/cache tables; `20261212000000_acquisition_inquiries.sql` adds the inquiry categories and statuses, `leads.reference/archived_at/province`, the `inquiry_photos` table and the private `inquiry-photos` bucket. All are additive.
+- `supabase/seed.sql` — 10 **sample** vehicles for local/staging only. Never run it against production.
 
 ## Project structure
 
