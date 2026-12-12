@@ -42,8 +42,8 @@ const dictionary = {
     },
     hero: {
       eyebrow: "Vehicle Acquisition · Wholesale · Export",
-      titleLine1: "We buy vehicles",
-      titleHighlight: "across Canada",
+      titleLine1: "Driven by",
+      titleHighlight: "Value",
       description:
         "Edgeline Exports buys vehicles from private owners and dealerships, and moves them to wholesale and retail buyers throughout Canada and the United States.",
       viewInventory: "View Inventory",
@@ -672,8 +672,8 @@ const dictionary = {
     },
     hero: {
       eyebrow: "Acquisition · Vente en gros · Exportation",
-      titleLine1: "Nous achetons des véhicules",
-      titleHighlight: "partout au Canada",
+      titleLine1: "Guidé par la",
+      titleHighlight: "Valeur",
       description:
         "Edgeline Exports achète des véhicules auprès de particuliers et de concessionnaires, et les achemine vers des acheteurs en gros et au détail partout au Canada et aux États-Unis.",
       viewInventory: "Voir l'Inventaire",

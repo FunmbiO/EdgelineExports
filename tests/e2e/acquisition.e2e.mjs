@@ -45,23 +45,22 @@ for (const browserName of BROWSERS) {
       { width: 320, height: 568 },
       { width: 1440, height: 900 },
     ]) {
-      it(`hero buttons read View Inventory, Sell Your Car, Source a Car at ${viewport.width}px, with selling emphasised`, async () => {
+      it(`hero links read View Inventory, Sell Your Car, Source a Car at ${viewport.width}px`, async () => {
         const context = await newContext(browser, { viewport });
         const page = await context.newPage();
         await goto(page, "/");
-        const buttons = page.locator('section[aria-labelledby="hero-heading"] a.btn');
+        await page.getByRole("heading", { level: 1, name: /driven by value/i }).waitFor();
+        const links = page.locator('section[aria-labelledby="hero-heading"] .hero-links a');
         assert.deepEqual(
-          (await buttons.allTextContents()).map((s) => s.trim()),
+          (await links.allTextContents()).map((s) => s.replace("→", "").trim()),
           ["View Inventory", "Sell Your Car", "Source a Car"],
         );
-        const classes = await buttons.evaluateAll((els) => els.map((el) => el.classList.contains("btn-primary")));
-        assert.deepEqual(classes, [false, true, false], "only Sell Your Car is the filled button");
-        // Visually in the same order (stacked on phones, side by side on desktop).
-        const boxes = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y })));
+        // Visually in the same order (side by side, wrapping onto the next line on narrow phones).
+        const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y })));
         for (let i = 1; i < boxes.length; i++) {
-          assert.ok(boxes[i].y > boxes[i - 1].y + 1 || boxes[i].x > boxes[i - 1].x + 1, "buttons keep their order");
+          assert.ok(boxes[i].y > boxes[i - 1].y + 1 || boxes[i].x > boxes[i - 1].x + 1, "links keep their order");
         }
-        for (const href of await buttons.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) {
+        for (const href of await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) {
           const res = await page.request.get(BASE_URL + href);
           assert.equal(res.status(), 200, `${href} resolves`);
         }
@@ -73,7 +72,7 @@ for (const browserName of BROWSERS) {
       const context = await newContext(browser, { viewport: { width: 390, height: 844 } });
       const page = await context.newPage();
       await goto(page, "/");
-      await page.locator('section[aria-labelledby="hero-heading"]').getByRole("link", { name: "Sell Your Car" }).click();
+      await page.locator('section[aria-labelledby="hero-heading"]').getByRole("link", { name: /sell your car/i }).click();
       await page.waitForURL("**/sell-your-car");
       await page.getByRole("heading", { level: 1, name: /your car could be worth more/i }).waitFor();
 

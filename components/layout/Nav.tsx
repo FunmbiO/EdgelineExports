@@ -49,7 +49,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
               key={link.href}
               href={link.href}
               aria-current={isCurrent(link.href) ? "page" : undefined}
-              className="nav-link whitespace-nowrap py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-ink"
+              className="nav-link whitespace-nowrap py-2.5 text-[11px] font-normal uppercase tracking-[0.2em] text-ink"
             >
               {link.label}
             </Link>
@@ -62,7 +62,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
           <Link
             href="/admin/login"
             rel="nofollow"
-            className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-ink"
+            className="text-[10.5px] font-normal uppercase tracking-[0.2em] text-ink-muted transition-colors hover:text-ink"
           >
             {t.nav.admin}
           </Link>
@@ -70,14 +70,14 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
             location="nav"
             href="/sell-your-car"
             aria-current={isCurrent("/sell-your-car") ? "page" : undefined}
-            className="btn btn-primary min-h-[44px] whitespace-nowrap px-5"
+            className="btn btn-primary min-h-[40px] whitespace-nowrap px-4 text-[10.5px] tracking-[0.2em]"
           >
             {t.nav.sellYourCar}
           </TrackedLink>
         </div>
 
         <div className="col-start-3 flex items-center gap-4 xl:hidden">
-          <TrackedLink location="nav_mobile" href="/sell-your-car" className="btn btn-primary hidden min-h-[40px] whitespace-nowrap px-4 text-[11px] sm:inline-flex">
+          <TrackedLink location="nav_mobile" href="/sell-your-car" className="btn btn-primary hidden min-h-[40px] whitespace-nowrap px-4 text-[10.5px] tracking-[0.2em] sm:inline-flex">
             {t.nav.sellYourCar}
           </TrackedLink>
           <LanguageToggle locale={locale} />
@@ -87,7 +87,7 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpen((prev) => !prev)}
-            className="min-h-[44px] px-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-ink"
+            className="min-h-[44px] px-0.5 text-[11px] font-normal uppercase tracking-[0.2em] text-ink"
           >
             {open ? t.nav.closeMenu : t.nav.menu}
           </button>
@@ -96,32 +96,37 @@ export default function Nav({ theme, locale }: { theme: Theme; locale: Locale })
 
       {open && (
         <nav id="site-menu" aria-label="Main" className="max-h-[calc(100dvh-80px)] overflow-y-auto border-t border-line xl:hidden">
-          <div className="site-wrap pb-6">
-            <TrackedLink location="menu" href="/sell-your-car" onClick={() => setOpen(false)} className="btn btn-primary mt-5 w-full">
-              {t.nav.sellYourCar}
-            </TrackedLink>
-            <ul className="mt-3">
+          <div className="site-wrap pb-8 pt-3">
+            <ul>
               {MENU_LINKS.map((link) => (
                 <li key={link.href} className="border-b border-line">
                   <Link
                     href={link.href}
                     onClick={() => setOpen(false)}
                     aria-current={isCurrent(link.href) ? "page" : undefined}
-                    className="flex min-h-[52px] items-center font-serif text-2xl font-light text-ink aria-[current=page]:text-[color:var(--red-text)]"
+                    className="flex min-h-[48px] items-center justify-between gap-4 font-serif text-[1.15rem] font-light tracking-[0.005em] text-ink aria-[current=page]:text-[color:var(--red-text)]"
                   >
                     {link.label}
+                    {link.href === "/sell-your-car" && (
+                      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-edgeline-red" />
+                    )}
                   </Link>
                 </li>
               ))}
             </ul>
-            <Link
-              href="/admin/login"
-              rel="nofollow"
-              onClick={() => setOpen(false)}
-              className="mt-3 flex min-h-[44px] items-center justify-center text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted"
-            >
-              {t.nav.admin}
-            </Link>
+            <div className="mt-6 flex items-center justify-between gap-6">
+              <TrackedLink location="menu" href="/sell-your-car#evaluate" onClick={() => setOpen(false)} className="tlink">
+                {t.nav.sellYourCar} →
+              </TrackedLink>
+              <Link
+                href="/admin/login"
+                rel="nofollow"
+                onClick={() => setOpen(false)}
+                className="flex min-h-[44px] items-center text-[10.5px] font-normal uppercase tracking-[0.2em] text-ink-muted"
+              >
+                {t.nav.admin}
+              </Link>
+            </div>
           </div>
         </nav>
       )}
