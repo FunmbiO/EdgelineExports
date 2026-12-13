@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VIN_ERROR, isValidVin } from "@/lib/vin";
 
 export const vehicleStatusEnum = z.enum(["draft", "available", "reserved", "sold"]);
 
@@ -26,6 +27,9 @@ export const vehicleInputSchema = z.object({
   description: z.string().max(5000).nullable().optional(),
   specs: z
     .record(z.string().max(40), z.string().trim().max(MAX_SPEC_VALUE).optional())
+    .superRefine((specs, ctx) => {
+      if (!isValidVin(specs.vin)) ctx.addIssue({ code: "custom", path: ["vin"], message: VIN_ERROR });
+    })
     .optional(),
   images: z.array(vehicleImageSchema).max(40).optional(),
 });

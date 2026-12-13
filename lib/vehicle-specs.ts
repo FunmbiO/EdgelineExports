@@ -14,7 +14,8 @@ export type SpecKey =
   | "seats"
   | "interiorColor"
   | "condition"
-  | "location";
+  | "location"
+  | "vin";
 
 export interface SpecField {
   key: SpecKey;
@@ -32,7 +33,7 @@ export const SPEC_FIELDS: SpecField[] = [
   { key: "transmission", label: "Transmission", placeholder: "7-Speed PDK", vehicleSpecific: false },
   { key: "drivetrain", label: "Drivetrain", placeholder: "RWD", vehicleSpecific: false },
   { key: "0-60", label: "0–60 mph", placeholder: "3.0 sec", vehicleSpecific: false },
-  { key: "topSpeed", label: "Top Speed", placeholder: "184 mph", vehicleSpecific: false },
+  { key: "topSpeed", label: "Top Speed", placeholder: "296 km/h (184 mph)", vehicleSpecific: false },
   { key: "fuelType", label: "Fuel Type", placeholder: "Gasoline", vehicleSpecific: false },
   { key: "bodyStyle", label: "Body Style", placeholder: "Coupe", vehicleSpecific: false },
   { key: "doors", label: "Doors", placeholder: "2", vehicleSpecific: false },
@@ -40,6 +41,7 @@ export const SPEC_FIELDS: SpecField[] = [
   { key: "interiorColor", label: "Interior Colour", placeholder: "Black / Guards Red", vehicleSpecific: true },
   { key: "condition", label: "Condition", vehicleSpecific: true },
   { key: "location", label: "Vehicle Location", placeholder: "Moncton, NB", vehicleSpecific: true },
+  { key: "vin", label: "VIN", placeholder: "1HGCM82633A004352", vehicleSpecific: true },
 ];
 
 export const CONDITION_OPTIONS = [

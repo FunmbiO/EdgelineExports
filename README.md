@@ -68,8 +68,9 @@ file. Server logs go to `test-results/`.
 1. Type the car into **Vehicle Name** (e.g. `2023 Porsche 911 GT3 RS`) and press **Autofill**. This is the *quick* mode: it takes a few seconds, uses no web search, and every value is marked *verify* because it comes from the AI's general knowledge.
 2. For sourced values press **Verify with sources**: the server researches the vehicle on the web (slower, up to about 30 seconds) and replaces the quick values with ones backed by live search results. It fills **only empty manufacturer fields**: year/make/model/trim, engine, power, torque, transmission, drivetrain, 0–60, top speed, fuel, body style, doors, seats and a 100–180 word description. Price, mileage, colours, condition, location, VIN, history and options are never touched.
 3. AI-filled fields are highlighted and labelled *sourced* (backed by a live search result) or *verify*. Fields you had already typed are listed under "You already filled these" — tick any you want replaced.
-4. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
-5. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.
+4. **0–60 and top speed** are always requested (manufacturer claim or widely published figure; a figure from memory is marked *verify*). Top speed is stored as `296 km/h (184 mph)`, 0–60 as `3.0s`. Both are normal editable fields like the rest. Quick answers are cached by prompt version (`CACHE_VERSION` in `lib/ai/vehicle-autofill.ts`), so changing the prompts means bumping it.
+5. Impossible or ambiguous names (e.g. a 2010 Huracán) fill nothing and offer suggestions instead.
+6. **Undo autofill** restores the form; nothing is saved until you press Save, and listings are never published automatically.
 
 Results are cached for 30 days per normalised vehicle name (a cached answer costs nothing); usage is rate-limited per admin (20/hour, 80/day) and logged in `ai_requests`.
 
@@ -89,6 +90,8 @@ Every public form (Sell Your Car, Dealer Services, vehicle inquiry and report, S
 ### Prices and mileage (Canadian in, both shown)
 
 Vehicles are entered and stored in Canadian terms: **price in Canadian dollars, mileage in kilometres** (the Add/Edit form says so and previews the conversions). The public site shows both sides of the border: the Canadian figure first, then an approximate US equivalent: "$45,000 CAD" with "≈ US$32,900", and "85,000 km (52,820 mi)". Structured data uses CAD and kilometres. US dollars are rounded to the nearest $100; miles to the nearest 10.
+
+The optional **VIN** (17 characters, no I, O or Q; upper-cased and tidied as you type) is saved with the vehicle's specs, shown in the Specifications list on the listing and added to the structured data. AI autofill never fills it.
 
 The US figure uses the Bank of Canada's daily rate (`lib/fx.ts`, cached six hours). If that can't be reached, it falls back to a fixed rate (`FALLBACK_USD_PER_CAD` in `lib/fx-rate.ts`, 0.72) and logs a warning; set `USD_PER_CAD` (e.g. `0.73`) to pin a rate instead. Admin screens, emails and inquiry records stay in CAD and km. The `supabase/seed.sql` sample rows are read as CAD and km too.
 

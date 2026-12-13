@@ -63,7 +63,12 @@ test("spec values are normalised to the site's unit conventions", () => {
   assert.equal(normalizeSpecValue("horsepower", "518"), "518 hp");
   assert.equal(normalizeSpecValue("horsepower", "380 kW (518 bhp)"), "518 hp");
   assert.equal(normalizeSpecValue("torque", "342 lb-ft"), "342 lb-ft");
-  assert.equal(normalizeSpecValue("topSpeed", "184"), "184 mph");
+  assert.equal(normalizeSpecValue("topSpeed", "184"), "296 km/h (184 mph)", "a bare number is read as mph");
+  assert.equal(normalizeSpecValue("topSpeed", "184 mph"), "296 km/h (184 mph)");
+  assert.equal(normalizeSpecValue("topSpeed", "296 km/h"), "296 km/h (184 mph)");
+  assert.equal(normalizeSpecValue("topSpeed", "296 km/h (184 mph)"), "296 km/h (184 mph)");
+  assert.equal(normalizeSpecValue("topSpeed", "155 mph (limited)"), "249 km/h (155 mph)");
+  assert.equal(normalizeSpecValue("topSpeed", "electronically limited"), "electronically limited");
   assert.equal(normalizeSpecValue("zeroToSixty", "3.0 seconds"), "3.0s");
   assert.equal(normalizeSpecValue("drivetrain", "All-wheel drive"), "AWD");
   assert.equal(normalizeSpecValue("doors", "2-door"), "2");
@@ -188,6 +193,26 @@ function fakeProvider(calls: string[], output: AutofillModelOutput = modelOutput
     },
   };
 }
+
+test("the prompts insist on 0-60 and top speed, in km/h with mph", async () => {
+  const systems: string[] = [];
+  const provider = fakeProvider([]);
+  const original = provider.generateJson.bind(provider);
+  provider.generateJson = async (input) => {
+    systems.push(input.system);
+    return original(input);
+  };
+  const researchSystems: string[] = [];
+  const researchOriginal = provider.research.bind(provider);
+  provider.research = async (input) => {
+    researchSystems.push(input.system);
+    return researchOriginal(input);
+  };
+  await generateAutofill({ provider, vehicleName: "2023 Porsche 911 GT3 RS", mode: "verified", today: "2026-12-10", tally: { usage: emptyUsage() } });
+  assert.match(systems[0], /zeroToSixty and topSpeed: whenever status is "identified", always include both/);
+  assert.match(systems[0], /296 km\/h \(184 mph\)/);
+  assert.match(researchSystems[0], /Always report both 0-60 mph and top speed/);
+});
 
 test("quick mode never researches and marks every spec unverified", async () => {
   const calls: string[] = [];

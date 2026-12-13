@@ -79,6 +79,33 @@ for (const browserName of BROWSERS) {
       await context.close();
     });
 
+    it("a VIN can be added, is cleaned up, is refused when malformed, and shows on the listing", async () => {
+      const context = await newContext(browser, { viewport: { width: 1280, height: 900 } });
+      const page = await context.newPage();
+      await login(page, `/admin/inventory/${VEHICLE_ID(1)}/edit`);
+      const vin = page.getByLabel(/^vin/i);
+
+      // Not a VIN: refused with an explanation, nothing saved.
+      await vin.fill("ABC123");
+      await page.getByRole("button", { name: /save changes/i }).click();
+      await page.getByText(/17 letters and numbers, with no I, O or Q/i).first().waitFor();
+      assert.equal((await vehicle(1)).specs.vin, undefined);
+
+      // Typed or pasted with spaces and lower case: tidied as it goes in.
+      await vin.fill("wp0 zzz99-zts392124");
+      assert.equal(await vin.inputValue(), "WP0ZZZ99ZTS392124");
+      await page.getByRole("button", { name: /save changes/i }).click();
+      await page.getByText("Changes saved", { exact: true }).waitFor();
+      assert.equal((await vehicle(1)).specs.vin, "WP0ZZZ99ZTS392124");
+
+      // It is on the public listing, and in the structured data.
+      await goto(page, "/inventory/2023-porsche-911-gt3-rs");
+      await page.getByText("WP0ZZZ99ZTS392124").first().waitFor();
+      const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+      assert.ok(ld.some((t) => t.includes('"vehicleIdentificationNumber":"WP0ZZZ99ZTS392124"')));
+      await context.close();
+    });
+
     it("a new listing explains what is missing instead of saving", async () => {
       const context = await newContext(browser, { viewport: { width: 390, height: 844 } });
       const page = await context.newPage();

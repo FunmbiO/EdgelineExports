@@ -1,6 +1,7 @@
 import type { Vehicle } from "@/types/vehicle";
 import { formatMileage, formatPrice } from "@/lib/format";
 import { PRICE_CURRENCY, absoluteUrl } from "@/lib/site";
+import { isValidVin, normalizeVin } from "@/lib/vin";
 import { ORGANIZATION_ID, type JsonLd } from "@/lib/seo/json-ld";
 import { truncateDescription } from "@/lib/seo/metadata";
 import { getVehicleTitle, hasPublicPrice, parseLeadingNumber } from "@/lib/vehicle-specs";
@@ -142,6 +143,7 @@ export function buildVehicleJsonLd(vehicle: Vehicle): JsonLd {
       unitCode: "KMT", // kilometres
     },
     color: vehicle.color ?? undefined,
+    vehicleIdentificationNumber: specs.vin && isValidVin(specs.vin) ? normalizeVin(specs.vin) : undefined,
     vehicleInteriorColor: specs.interiorColor,
     vehicleTransmission: specs.transmission,
     driveWheelConfiguration: driveWheelConfiguration(specs.drivetrain),

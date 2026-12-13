@@ -22,6 +22,7 @@ import { AlertIcon, CheckIcon } from "@/components/admin/ui/icons";
 import type { AutofillProposal, AutofillTarget, AutofillableValues } from "@/lib/ai/apply-autofill";
 import { applyProposals } from "@/lib/ai/apply-autofill";
 import { formatMiles, formatPriceUsd } from "@/lib/format";
+import { VIN_ERROR, isValidVin, normalizeVin } from "@/lib/vin";
 import { CONDITION_OPTIONS, SPEC_FIELDS, getVehicleTitle, type SpecKey } from "@/lib/vehicle-specs";
 import type { Vehicle, VehicleImage, VehicleStatus } from "@/types/vehicle";
 
@@ -50,7 +51,7 @@ interface AiFieldMeta {
   sources: { url: string; title: string }[];
 }
 
-type Errors = Partial<Record<"year" | "make" | "model" | "price" | "mileage" | "form", string>>;
+type Errors = Partial<Record<"year" | "make" | "model" | "price" | "mileage" | "vin" | "form", string>>;
 
 function initialValues(vehicle?: Vehicle): FormValues {
   return {
@@ -93,6 +94,7 @@ function validate(values: FormValues): Errors {
   const mileage = Number(values.mileage.replace(/[,\s]/g, ""));
   if (!values.mileage.trim()) errors.mileage = "Enter the mileage in kilometres (0 for a new car).";
   else if (!Number.isInteger(mileage) || mileage < 0) errors.mileage = "Enter whole kilometres, e.g. 84000.";
+  if (!isValidVin(values.specs.vin)) errors.vin = VIN_ERROR;
   return errors;
 }
 
@@ -206,7 +208,7 @@ export default function VehicleForm({ vehicle, aiEnabled, usdPerCad }: { vehicle
   const aiClass = (target: AutofillTarget) => (aiFilled.has(target) ? "border-edgeline-red/50 bg-edgeline-red/[0.06]" : "");
 
   const focusFirstError = (errs: Errors) => {
-    const order: (keyof Errors)[] = ["year", "make", "model", "mileage", "price"];
+    const order: (keyof Errors)[] = ["year", "make", "model", "mileage", "price", "vin"];
     const first = order.find((k) => errs[k]);
     if (first) {
       const el = document.getElementById(first);
@@ -278,6 +280,7 @@ export default function VehicleForm({ vehicle, aiEnabled, usdPerCad }: { vehicle
       for (const key of ["year", "make", "model", "price", "mileage"] as const) {
         if (fieldErrors[key]?.[0]) mapped[key] = fieldErrors[key]![0];
       }
+      if (fieldErrors.specs?.[0]) mapped.vin = VIN_ERROR;
       setErrors({ ...mapped, form: err instanceof Error ? err.message : "Something went wrong. Your changes are still here — try again." });
       setIsSubmitting(false);
       if (Object.keys(mapped).length > 0) focusFirstError(mapped);
@@ -380,6 +383,20 @@ export default function VehicleForm({ vehicle, aiEnabled, usdPerCad }: { vehicle
                   </option>
                 ))}
               </select>
+            </Field>
+            <Field id="vin" label="VIN" optional error={errors.vin} hint="17 characters, no I, O or Q. Shown on the listing.">
+              <input
+                id="vin"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={20}
+                value={values.specs.vin ?? ""}
+                onChange={(e) => setSpec("vin", normalizeVin(e.target.value))}
+                placeholder="1HGCM82633A004352"
+                className={`${inputClass} font-mono tracking-wide`}
+                {...describedBy("vin", { error: errors.vin, hint: true })}
+              />
             </Field>
             <Field id="spec-location" label="Vehicle location" optional className="sm:col-span-2">
               <input id="spec-location" value={values.specs.location ?? ""} onChange={(e) => setSpec("location", e.target.value)} placeholder="Moncton, NB" className={inputClass} />

@@ -232,3 +232,43 @@ test("the admin shows new form fields with readable labels and values", () => {
   assert.equal(map.UploadId ?? map["Upload id"], undefined);
   assert.equal(map.Name, undefined);
 });
+
+import { VIN_PATTERN, isValidVin, normalizeVin } from "../lib/vin";
+import { vehicleInputSchema } from "../lib/validations/vehicle";
+import { buildVehicleJsonLd } from "../lib/seo/vehicle";
+
+test("VINs: 17 characters, no I, O or Q; blank is fine; copy-paste mess is cleaned", () => {
+  assert.ok(isValidVin(""));
+  assert.ok(isValidVin(undefined));
+  assert.ok(isValidVin("1HGCM82633A004352"));
+  assert.ok(isValidVin("1hgcm82633a004352"), "lower case is accepted");
+  assert.ok(isValidVin("1HG CM826-33A 004352"), "spaces and dashes are ignored");
+  assert.equal(normalizeVin("1hg cm826-33a004352"), "1HGCM82633A004352");
+  assert.ok(!isValidVin("1HGCM82633A00435"), "16 characters");
+  assert.ok(!isValidVin("1HGCM82633A0043521"), "18 characters");
+  assert.ok(!isValidVin("1HGCM82633A00435O"), "contains O");
+  assert.ok(!isValidVin("1HGCM82633A00435I"), "contains I");
+  assert.ok(!isValidVin("1HGCM82633A00435Q"), "contains Q");
+  assert.ok(VIN_PATTERN.test("WP0ZZZ99ZTS392124"));
+});
+
+test("the vehicle API refuses a bad VIN and accepts a good one", () => {
+  const base = { make: "Honda", model: "CR-V", year: 2019, price: 24000, mileage: 85000, status: "draft" as const };
+  assert.ok(vehicleInputSchema.safeParse({ ...base, specs: { vin: "1HGCM82633A004352", engine: "1.5L" } }).success);
+  assert.ok(vehicleInputSchema.safeParse({ ...base, specs: { vin: "" } }).success);
+  assert.ok(vehicleInputSchema.safeParse({ ...base }).success);
+  const bad = vehicleInputSchema.safeParse({ ...base, specs: { vin: "not-a-vin" } });
+  assert.equal(bad.success, false);
+  assert.ok(vehicleInputSchema.partial().safeParse({ specs: { vin: "1HGCM82633A004352" } }).success, "partial updates still work");
+});
+
+test("a valid VIN goes into the Car structured data; an invalid one never does", () => {
+  const vehicle = {
+    id: "1", slug: "2019-honda-cr-v", year: 2019, make: "Honda", model: "CR-V", trim: "EX-L", price: 24000, mileage: 85000,
+    color: null, status: "available", badge: null, description: null, images: [], createdAt: "", updatedAt: "",
+    specs: { vin: "1hgcm82633a004352" },
+  } as unknown as Parameters<typeof buildVehicleJsonLd>[0];
+  assert.equal(buildVehicleJsonLd(vehicle).vehicleIdentificationNumber, "1HGCM82633A004352");
+  const bad = { ...vehicle, specs: { vin: "garbage" } } as typeof vehicle;
+  assert.equal(buildVehicleJsonLd(bad).vehicleIdentificationNumber, undefined);
+});

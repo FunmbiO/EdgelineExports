@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { SpecKey } from "@/lib/vehicle-specs";
+import { KM_PER_MILE } from "@/lib/format";
 
 // ------------------------------------------------------------------
 // Public result shape (shared with the admin form)
@@ -254,7 +255,7 @@ function numberBefore(value: string, unit: RegExp): string | null {
 
 const isBareNumber = (value: string) => /^\s*\d+(?:[.,]\d+)?\s*$/.test(value);
 
-/** Puts values into the units/format the site already uses (mph, lb-ft, "3.2s"). */
+/** Puts values into the units/format the site uses (km/h with mph, lb-ft, "3.2s"). */
 export function normalizeSpecValue(field: AiSpecField, raw: string): string | null {
   const value = clean(raw);
   if (!value || /^(n\/?a|unknown|none|null|-)$/i.test(value)) return null;
@@ -269,8 +270,13 @@ export function normalizeSpecValue(field: AiSpecField, raw: string): string | nu
       return n ? `${Math.round(Number(n))} lb-ft` : value;
     }
     case "topSpeed": {
-      const n = numberBefore(value, /mph/) ?? (isBareNumber(value) ? firstNumber(value) : null);
-      return n ? `${Math.round(Number(n))} mph` : value;
+      // Stored as "296 km/h (184 mph)": the site is Canadian-first and shows miles too.
+      const kmhText = numberBefore(value, /km\/?h|kph/);
+      const mphText = numberBefore(value, /mph/) ?? (!kmhText && isBareNumber(value) ? firstNumber(value) : null);
+      if (!kmhText && !mphText) return value;
+      const kmh = kmhText ? Number(kmhText) : Number(mphText) * KM_PER_MILE;
+      const mph = mphText ? Number(mphText) : Number(kmhText) / KM_PER_MILE;
+      return `${Math.round(kmh)} km/h (${Math.round(mph)} mph)`;
     }
     case "zeroToSixty": {
       const n = numberBefore(value, /s\b|sec|seconds/) ?? (isBareNumber(value) ? firstNumber(value) : null);

@@ -18,7 +18,8 @@ import {
 } from "@/lib/ai/vehicle-autofill-schema";
 
 // Bump when prompts or the schema change so stale cached answers are ignored.
-const CACHE_VERSION = "v2";
+// Bumped when the prompts change what a lookup returns, so older cached answers are looked up again.
+const CACHE_VERSION = "v3";
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SEARCHES = 3;
 const QUICK_MAX_TOKENS = 4000;
@@ -57,7 +58,7 @@ Task:
 1. Identify the exact vehicle the dealer typed: manufacturer, model, model year, trim/variant and generation. Tolerate typos, missing accents and odd capitalisation.
 2. Check the model year actually existed for that model and trim (production and model-year range). If it did not, say so plainly and name the closest real alternatives (e.g. the nearest valid model years or the model that existed that year).
 3. If several trims or variants match, list each one instead of guessing.
-4. For the identified vehicle, find factory specifications from reliable sources: manufacturer sites and press releases first, then established publications (Car and Driver, MotorTrend, Road & Track, Edmunds, Top Gear, evo, Autocar) and well-sourced references. Report: engine (displacement, layout, aspiration), horsepower, torque, transmission (type and gears), drivetrain, 0-60 mph, top speed, fuel type, body style, doors, seats, and notable standard equipment for the trim.
+4. For the identified vehicle, find factory specifications from reliable sources: manufacturer sites and press releases first, then established publications (Car and Driver, MotorTrend, Road & Track, Edmunds, Top Gear, evo, Autocar) and well-sourced references. Report: engine (displacement, layout, aspiration), horsepower, torque, transmission (type and gears), drivetrain, 0-60 mph, top speed, fuel type, body style, doors, seats, and notable standard equipment for the trim. Always report both 0-60 mph and top speed: use the manufacturer's claim, or the most widely published figure if there is no claim, and say which; if the top speed is electronically limited, report the limited figure and say so.
 5. Use US-market figures (hp, lb-ft, mph) unless the dealer's text names another market. Note market differences when they matter.
 6. For every figure, give the URL of the search result that supports it. If sources disagree, report each value and its source; don't pick one silently.
 
@@ -70,10 +71,10 @@ Reply with a concise plain-text research brief.`;
 const EXTRACTION_SYSTEM = `You convert a vehicle research brief into structured listing data for a luxury and performance car dealership.
 
 Rules:
-- Use only facts stated in the research brief (or, if there is no brief, well-established factory facts you are confident about, with confidence no higher than "medium"). Set a field to null rather than guess.
+- Use only facts stated in the research brief (or, if there is no brief, well-established factory facts you are confident about, with confidence no higher than "medium"). Set a field to null rather than guess (except 0-60 and top speed, see fields).
 - status: "identified" when one specific vehicle is clear; "ambiguous" when several trims/variants fit (list them in alternatives with a full vehicleName such as "2023 Porsche 911 GT3 RS"); "invalid" when the year/model/trim combination never existed (explain in message and list valid alternatives); "unknown" when the vehicle can't be identified.
 - identification: the exact year, make, model and trim. Put the base model name in model (e.g. "911") and the variant in trim (e.g. "GT3 RS"). Use the manufacturer's spelling, including accents.
-- fields: a list with one entry per factory specification you can state (field = engine, horsepower, torque, transmission, drivetrain, zeroToSixty, topSpeed, fuelType, bodyStyle, doors or seats); leave out any specification you do not know, and never repeat a field. Formats: horsepower "518 hp", torque "342 lb-ft", topSpeed "184 mph", zeroToSixty "3.0s", doors and seats as digits, drivetrain as RWD/AWD/FWD/4WD, transmission like "7-Speed PDK". confidence reflects how well sources agree.
+- fields: a list with one entry per factory specification you can state (field = engine, horsepower, torque, transmission, drivetrain, zeroToSixty, topSpeed, fuelType, bodyStyle, doors or seats); leave out any specification you do not know, and never repeat a field. The exception is zeroToSixty and topSpeed: whenever status is "identified", always include both, using the manufacturer's claim or the most widely published figure (with no research brief, use well-established figures from your own knowledge; give confidence "low" when you are working from memory, and never leave either out). For a top speed that is electronically limited, give the limited figure. Formats: horsepower "518 hp", torque "342 lb-ft", topSpeed in km/h with mph in brackets like "296 km/h (184 mph)", zeroToSixty (seconds to 60 mph) "3.0s", doors and seats as digits, drivetrain as RWD/AWD/FWD/4WD, transmission like "7-Speed PDK". confidence reflects how well sources agree.
 - sourceUrls: copy URLs exactly from the "Allowed source URLs" list; never write any other URL.
 - conflicts: fields where sources disagree, with each reported value.
 - standardFeatures: notable factory-standard equipment for this trim, phrased as features. These are suggestions, not confirmed equipment on the car being sold.
