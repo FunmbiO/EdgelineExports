@@ -34,6 +34,15 @@ export function formatMileageBoth(km: number): string {
   return `${formatMileage(km)} (${formatMiles(km)})`;
 }
 
+/**
+ * "85,000 km (52,800 mi) · Black" for listing cards and the detail header.
+ * A mileage of 0 means "not recorded" (the column is required), so it is left
+ * out rather than shown as a brand-new car. Returns "" when nothing is known.
+ */
+export function formatVehicleSummary(km: number, color?: string | null): string {
+  return [km > 0 ? formatMileageBoth(km) : "", color ?? ""].filter(Boolean).join(" · ");
+}
+
 /** Approximate US dollars, rounded to the nearest $100 (or $10 under $10,000). */
 export function cadToUsd(priceCad: number, usdPerCad: number): number {
   const usdValue = priceCad * usdPerCad;

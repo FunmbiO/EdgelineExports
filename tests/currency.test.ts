@@ -8,6 +8,7 @@ import {
   formatPrice,
   formatPriceBoth,
   formatPriceUsd,
+  formatVehicleSummary,
   kmToMiles,
 } from "../lib/format";
 import { FALLBACK_USD_PER_CAD, parseValetRate, resolveFxRate } from "../lib/fx-rate";
@@ -28,6 +29,14 @@ test("kilometres convert to miles, rounded so they don't look falsely exact", ()
   assert.equal(formatMiles(85000), "52,820 mi");
   assert.equal(formatMileageBoth(85000), "85,000 km (52,820 mi)");
   assert.equal(formatMileageBoth(1200), "1,200 km (746 mi)");
+});
+
+test("a mileage of 0 means not recorded, so listings don't claim a brand-new car", () => {
+  assert.equal(formatVehicleSummary(85000, "Black"), "85,000 km (52,820 mi) · Black");
+  assert.equal(formatVehicleSummary(0, "Black"), "Black");
+  assert.equal(formatVehicleSummary(12000, null), "12,000 km (7,460 mi)");
+  assert.equal(formatVehicleSummary(0, null), "");
+  assert.equal(formatVehicleSummary(0), "");
 });
 
 test("US prices are approximate and rounded", () => {

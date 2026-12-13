@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Vehicle } from "@/types/vehicle";
 import VehicleMedia from "@/components/inventory/VehicleMedia";
 import StatusTag from "@/components/inventory/StatusTag";
-import { formatPrice, formatMileageBoth, formatPriceUsd } from "@/lib/format";
+import { formatPrice, formatVehicleSummary, formatPriceUsd } from "@/lib/format";
 import { getUsdPerCad } from "@/lib/fx";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
@@ -13,6 +13,7 @@ export default async function CarCard({ vehicle }: { vehicle: Vehicle }) {
   const [locale, usdPerCad] = await Promise.all([getLocale(), getUsdPerCad()]);
   const t = getDictionary(locale);
   const name = [vehicle.model, vehicle.trim].filter(Boolean).join(" ");
+  const summary = formatVehicleSummary(vehicle.mileage, vehicle.color);
   const status = isSold
     ? t.inventoryFilters.sold
     : vehicle.status === "reserved"
@@ -35,10 +36,7 @@ export default async function CarCard({ vehicle }: { vehicle: Vehicle }) {
             {name}
           </span>
         </h3>
-        <p className="mt-2 text-sm text-ink-muted">
-          {formatMileageBoth(vehicle.mileage)}
-          {vehicle.color ? ` · ${vehicle.color}` : ""}
-        </p>
+        {summary && <p className="mt-2 text-sm text-ink-muted">{summary}</p>}
 
         <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
           <div>

@@ -11,7 +11,7 @@ import {
   getSimilarVehicles,
   getVehicleBySlug,
 } from "@/lib/vehicles";
-import { formatPrice, formatMileageBoth, formatPriceUsd } from "@/lib/format";
+import { formatPrice, formatVehicleSummary, formatPriceUsd } from "@/lib/format";
 import { getUsdPerCad } from "@/lib/fx";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
@@ -67,6 +67,7 @@ export default async function VehicleDetailPage({
   const isSold = vehicle.status === "sold";
   const isReserved = vehicle.status === "reserved";
   const title = getVehicleTitle(vehicle);
+  const summary = formatVehicleSummary(vehicle.mileage, vehicle.color);
   const specEntries = getOrderedSpecEntries(vehicle.specs);
   const specLabel = (key: string) =>
     t.inventory.specs[key as keyof typeof t.inventory.specs] ??
@@ -115,10 +116,7 @@ export default async function VehicleDetailPage({
           <h1 className="mt-2 font-serif text-[clamp(2.2rem,5.6vw,4.2rem)] font-light leading-[1.02] tracking-[-0.015em] text-ink">
             {title}
           </h1>
-          <p className="mt-2 text-ink-muted">
-            {formatMileageBoth(vehicle.mileage)}
-            {vehicle.color ? ` · ${vehicle.color}` : ""}
-          </p>
+          {summary && <p className="mt-2 text-ink-muted">{summary}</p>}
         </div>
 
         {isSold && (

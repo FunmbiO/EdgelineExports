@@ -137,11 +137,15 @@ export function buildVehicleJsonLd(vehicle: Vehicle): JsonLd {
     model: vehicle.model,
     vehicleConfiguration: vehicle.trim ?? undefined,
     vehicleModelDate: String(vehicle.year),
-    mileageFromOdometer: {
-      "@type": "QuantitativeValue",
-      value: vehicle.mileage,
-      unitCode: "KMT", // kilometres
-    },
+    // Mileage 0 means "not recorded", so it is left out rather than claiming a new car.
+    mileageFromOdometer:
+      vehicle.mileage > 0
+        ? {
+            "@type": "QuantitativeValue",
+            value: vehicle.mileage,
+            unitCode: "KMT", // kilometres
+          }
+        : undefined,
     color: vehicle.color ?? undefined,
     vehicleIdentificationNumber: specs.vin && isValidVin(specs.vin) ? normalizeVin(specs.vin) : undefined,
     vehicleInteriorColor: specs.interiorColor,

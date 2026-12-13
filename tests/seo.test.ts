@@ -100,6 +100,11 @@ test("price-on-request listings have no offer; sold listings are SoldOut", () =>
   assert.equal(sold.offers.availability, "https://schema.org/SoldOut");
 });
 
+test("an unrecorded mileage (0) is left out of the JSON-LD instead of claiming zero kilometres", () => {
+  const data = buildVehicleJsonLd(vehicle({ mileage: 0 })) as Record<string, any>;
+  assert.equal(data.mileageFromOdometer, undefined);
+});
+
 test("JSON-LD never invents values the listing doesn't have", () => {
   const data = JSON.parse(serializeJsonLd(buildVehicleJsonLd(vehicle({ specs: {}, color: null, trim: null }))));
   for (const key of ["vehicleTransmission", "bodyType", "numberOfDoors", "vehicleEngine", "color", "vehicleConfiguration", "itemCondition"]) {
