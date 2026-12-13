@@ -7,6 +7,7 @@ import VehicleHeaderActions from "@/components/admin/inventory/VehicleHeaderActi
 import { PageHeader, VehicleStatusBadge } from "@/components/admin/ui/ui";
 import type { Vehicle } from "@/types/vehicle";
 import { isAiConfigured } from "@/lib/ai/config";
+import { getUsdPerCad } from "@/lib/fx";
 import { getVehicleTitle } from "@/lib/vehicle-specs";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function EditVehiclePage({ params }: { params: { id: string
   const vehicle = await getVehicleById(params.id);
   if (!vehicle) notFound();
   const aiEnabled = isAiConfigured();
+  const usdPerCad = await getUsdPerCad();
   const title = getVehicleTitle(vehicle);
 
   return (
@@ -40,6 +42,7 @@ export default async function EditVehiclePage({ params }: { params: { id: string
           <VehicleHeaderActions
             title={title}
             aiEnabled={aiEnabled}
+            usdPerCad={usdPerCad}
             vehicle={{
               id: vehicle.id,
               slug: vehicle.slug,
@@ -59,7 +62,7 @@ export default async function EditVehiclePage({ params }: { params: { id: string
         }
       />
       {/* Keyed so a refresh after saving re-seeds the form from the database. */}
-      <VehicleForm key={vehicle.updatedAt} vehicle={vehicle} aiEnabled={aiEnabled} />
+      <VehicleForm key={vehicle.updatedAt} vehicle={vehicle} aiEnabled={aiEnabled} usdPerCad={usdPerCad} />
     </>
   );
 }

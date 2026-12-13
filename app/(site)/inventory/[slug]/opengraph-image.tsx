@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getVehicleBySlug } from "@/lib/vehicles";
-import { formatPrice, formatMileage } from "@/lib/format";
+import { formatPrice, formatMileageBoth, formatPriceUsd } from "@/lib/format";
+import { getUsdPerCad } from "@/lib/fx";
 import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
 
 export const alt = "Vehicle listing — Edgeline Exports";
@@ -46,8 +47,12 @@ export default async function Image({ params }: { params: { slug: string } }) {
 
   const title = vehicle ? getVehicleTitle(vehicle) : "Edgeline Exports";
   const status = vehicle ? STATUS_LABEL[vehicle.status] : null;
-  const price = vehicle && vehicle.status !== "sold" && hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : null;
-  const mileage = vehicle && vehicle.mileage > 0 ? formatMileage(vehicle.mileage) : null;
+  const usdPerCad = await getUsdPerCad();
+  const price =
+    vehicle && vehicle.status !== "sold" && hasPublicPrice(vehicle)
+      ? `${formatPrice(vehicle.price)} · ${formatPriceUsd(vehicle.price, usdPerCad)}`
+      : null;
+  const mileage = vehicle && vehicle.mileage > 0 ? formatMileageBoth(vehicle.mileage) : null;
   const isSold = vehicle?.status === "sold";
 
   return new ImageResponse(
@@ -112,7 +117,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
               {title}
             </div>
             {(mileage || price) && (
-              <div style={{ display: "flex", alignItems: "center", marginTop: 20, fontSize: 30, color: "rgba(255,255,255,0.75)" }}>
+              <div style={{ display: "flex", alignItems: "center", marginTop: 20, fontSize: 28, flexWrap: "wrap", color: "rgba(255,255,255,0.75)" }}>
                 {mileage && <div style={{ display: "flex" }}>{mileage}</div>}
                 {mileage && price && <div style={{ display: "flex", margin: "0 16px", color: "#c41e2a" }}>/</div>}
                 {price && <div style={{ display: "flex", color: "#ffffff", fontWeight: 700 }}>{price}</div>}

@@ -11,7 +11,8 @@ import {
   getSimilarVehicles,
   getVehicleBySlug,
 } from "@/lib/vehicles";
-import { formatPrice, formatMileage } from "@/lib/format";
+import { formatPrice, formatMileageBoth, formatPriceUsd } from "@/lib/format";
+import { getUsdPerCad } from "@/lib/fx";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -60,7 +61,7 @@ export default async function VehicleDetailPage({
   params: { slug: string };
 }) {
   const vehicle = await resolveVehicle(params.slug);
-  const [locale, similarVehicles] = await Promise.all([getLocale(), getSimilarVehicles(vehicle, 3)]);
+  const [locale, similarVehicles, usdPerCad] = await Promise.all([getLocale(), getSimilarVehicles(vehicle, 3), getUsdPerCad()]);
   const t = getDictionary(locale);
 
   const isSold = vehicle.status === "sold";
@@ -89,6 +90,7 @@ export default async function VehicleDetailPage({
   };
 
   const priceText = hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest;
+  const usdText = hasPublicPrice(vehicle) ? `≈ ${formatPriceUsd(vehicle.price, usdPerCad)}` : null;
   const statusLabel = isSold ? t.inventoryFilters.sold : isReserved ? t.inventory.reserved : t.inventoryFilters.available;
   const headLabel = vehicle.badge && !isSold ? `${vehicle.badge} · ${statusLabel}` : statusLabel;
   const assurances = [t.trustSignals.askTitle, t.trustSignals.sellDescription, t.trustSignals.marketsTitle];
@@ -114,7 +116,7 @@ export default async function VehicleDetailPage({
             {title}
           </h1>
           <p className="mt-2 text-ink-muted">
-            {formatMileage(vehicle.mileage)}
+            {formatMileageBoth(vehicle.mileage)}
             {vehicle.color ? ` · ${vehicle.color}` : ""}
           </p>
         </div>
@@ -186,6 +188,12 @@ export default async function VehicleDetailPage({
             >
               {priceText}
             </p>
+            {usdText && !isSold && (
+              <p className="-mt-3 mb-5 text-sm tabular-nums text-ink-muted">
+                {usdText}
+                <span className="sr-only"> (approximate US dollars)</span>
+              </p>
+            )}
 
             {isReserved && (
               <div className="mb-4 border-t border-line pt-3">
@@ -197,10 +205,12 @@ export default async function VehicleDetailPage({
             {!isSold && (
               <div className="flex flex-col gap-2.5">
                 {/* On phones the inquiry button lives in the bar at the foot of the page. */}
-                <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} triggerClassName="hidden w-full lg:inline-flex" />
-                <VehicleRequestDialog kind="report" locale={locale} vehicle={inquiryVehicle} triggerClassName="w-full" />
+                <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} usdPerCad={usdPerCad} triggerClassName="hidden w-full lg:inline-flex" />
+                <VehicleRequestDialog kind="report" locale={locale} vehicle={inquiryVehicle} usdPerCad={usdPerCad} triggerClassName="w-full" />
               </div>
             )}
+
+            {hasPublicPrice(vehicle) && <p className="mt-5 text-xs leading-relaxed text-ink-muted">{t.inventory.fxNote}</p>}
 
             <ul className="mt-6 text-sm text-ink-soft">
               {assurances.map((item) => (
@@ -230,8 +240,11 @@ export default async function VehicleDetailPage({
 
       {!isSold && (
         <div className="sticky bottom-0 z-40 flex items-center gap-4 border-t border-ink bg-surface px-5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 lg:hidden">
-          <p className="flex-none font-serif text-2xl leading-none tabular-nums text-edgeline-red">{priceText}</p>
-          <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} triggerClassName="min-h-[46px] flex-1 px-3" />
+          <div className="flex-none">
+            <p className="font-serif text-2xl leading-none tabular-nums text-edgeline-red">{priceText}</p>
+            {usdText && <p className="mt-1 text-[11px] tabular-nums text-ink-muted">{usdText}</p>}
+          </div>
+          <VehicleRequestDialog kind="inquiry" locale={locale} vehicle={inquiryVehicle} usdPerCad={usdPerCad} triggerClassName="min-h-[46px] flex-1 px-3" />
         </div>
       )}
     </div>

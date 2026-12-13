@@ -2,7 +2,7 @@
 
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BROWSERS, goto, inViewport, launch, newContext, readDb, resetDb } from "./helpers.mjs";
+import { BASE_URL, BROWSERS, goto, inViewport, launch, newContext, readDb, resetDb } from "./helpers.mjs";
 
 const GT3 = "/inventory/2023-porsche-911-gt3-rs";
 
@@ -91,6 +91,34 @@ for (const browserName of BROWSERS) {
       await dialog.getByRole("button", { name: /confirm details/i }).click();
       await dialog.getByText(/reference/i).waitFor();
       assert.equal(submissionsFor(await readDb(), "report@example.test").length, 1);
+      await context.close();
+    });
+
+    it("vehicles show Canadian dollars and kilometres, with approximate US dollars and miles beside them", async () => {
+      const context = await newContext(browser, { viewport: { width: 1280, height: 800 } });
+      const page = await context.newPage();
+      await goto(page, GT3);
+      const main = page.locator("main");
+      await main.getByText("$329,000 CAD").first().waitFor();
+      // The US figure is approximate (rounded), and the exact value depends on the exchange rate.
+      const usd = await main.getByText(/^≈ US\$\d{3},\d00$/).first().textContent();
+      assert.ok(usd, "an approximate US price is shown");
+      await main.getByText("1,200 km (746 mi)").first().waitFor();
+      await main.getByText(/approximate conversions/i).waitFor();
+
+      // The card on the inventory page shows both too, and a sold car shows no US price.
+      await goto(page, "/inventory");
+      await page.getByText("$329,000 CAD").first().waitFor();
+      assert.ok((await page.getByText(/^≈ US\$/).count()) > 0);
+      await goto(page, "/inventory?filter=sold");
+      assert.equal(await page.getByText(/^≈ US\$/).count(), 0, "sold cars don't advertise a price");
+
+      // The link-preview image renders with both currencies in it.
+      await goto(page, GT3);
+      const ogUrl = new URL(await page.locator('meta[property="og:image"]').first().getAttribute("content"));
+      const og = await page.request.get(BASE_URL + ogUrl.pathname + ogUrl.search);
+      assert.equal(og.status(), 200);
+      assert.match(og.headers()["content-type"], /image\/png/);
       await context.close();
     });
 

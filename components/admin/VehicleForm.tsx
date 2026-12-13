@@ -21,6 +21,7 @@ import {
 import { AlertIcon, CheckIcon } from "@/components/admin/ui/icons";
 import type { AutofillProposal, AutofillTarget, AutofillableValues } from "@/lib/ai/apply-autofill";
 import { applyProposals } from "@/lib/ai/apply-autofill";
+import { formatMiles, formatPriceUsd } from "@/lib/format";
 import { CONDITION_OPTIONS, SPEC_FIELDS, getVehicleTitle, type SpecKey } from "@/lib/vehicle-specs";
 import type { Vehicle, VehicleImage, VehicleStatus } from "@/types/vehicle";
 
@@ -90,17 +91,29 @@ function validate(values: FormValues): Errors {
     else if (!Number.isFinite(price) || price <= 0) errors.price = "Enter a price above 0.";
   }
   const mileage = Number(values.mileage.replace(/[,\s]/g, ""));
-  if (!values.mileage.trim()) errors.mileage = "Enter the mileage (0 for a new car).";
-  else if (!Number.isInteger(mileage) || mileage < 0) errors.mileage = "Enter whole miles, e.g. 12450.";
+  if (!values.mileage.trim()) errors.mileage = "Enter the mileage in kilometres (0 for a new car).";
+  else if (!Number.isInteger(mileage) || mileage < 0) errors.mileage = "Enter whole kilometres, e.g. 84000.";
   return errors;
 }
 
-export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle; aiEnabled: boolean }) {
+export default function VehicleForm({ vehicle, aiEnabled, usdPerCad }: { vehicle?: Vehicle; aiEnabled: boolean; usdPerCad?: number }) {
   const router = useRouter();
   const toast = useToast();
   const isEditing = Boolean(vehicle);
 
   const [values, setValues] = useState<FormValues>(() => initialValues(vehicle));
+
+  // Everything is entered in Canadian terms; the website also shows miles and US dollars.
+  const kmEntered = Number(values.mileage.replace(/[,\s]/g, ""));
+  const mileageHint =
+    Number.isFinite(kmEntered) && kmEntered > 0
+      ? `In kilometres. The website also shows ${formatMiles(kmEntered)}.`
+      : "In kilometres. The website also shows miles.";
+  const priceEntered = Number(values.price.replace(/[,\s$]/g, ""));
+  const priceHint =
+    usdPerCad && !values.priceOnRequest && Number.isFinite(priceEntered) && priceEntered > 0
+      ? `In Canadian dollars. The website also shows about ${formatPriceUsd(priceEntered, usdPerCad)}.`
+      : "In Canadian dollars. The website also shows an approximate US price.";
   const [images, setImages] = useState<VehicleImage[]>(vehicle?.images ?? []);
   const [baseline, setBaseline] = useState(() => snapshot(initialValues(vehicle), vehicle?.images ?? []));
   const [aiFilled, setAiFilled] = useState<Map<AutofillTarget, AiFieldMeta>>(new Map());
@@ -341,14 +354,14 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
             <Field id="trim" label="Trim" optional labelAside={aiBadge("trim")}>
               <input id="trim" autoComplete="off" value={values.trim} onChange={(e) => setBase("trim", e.target.value)} placeholder="GT3 RS" className={`${inputClass} ${aiClass("trim")}`} />
             </Field>
-            <Field id="mileage" label="Mileage" required error={errors.mileage} hint="In miles.">
+            <Field id="mileage" label="Mileage (km)" required error={errors.mileage} hint={mileageHint}>
               <input
                 id="mileage"
                 inputMode="numeric"
                 autoComplete="off"
                 value={values.mileage}
                 onChange={(e) => update({ mileage: e.target.value.replace(/[^\d,]/g, "") })}
-                placeholder="12,450"
+                placeholder="84,000"
                 className={inputClass}
                 {...describedBy("mileage", { error: errors.mileage, hint: true })}
               />
@@ -408,7 +421,7 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
             </fieldset>
 
             <div className="mt-5 space-y-4">
-              <Field id="price" label="Price (USD)" required={!values.priceOnRequest} error={errors.price}>
+              <Field id="price" label="Price (CAD)" required={!values.priceOnRequest} error={errors.price} hint={priceHint}>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm text-white/55">$</span>
                   <input
@@ -418,7 +431,7 @@ export default function VehicleForm({ vehicle, aiEnabled }: { vehicle?: Vehicle;
                     value={values.priceOnRequest ? "" : values.price}
                     disabled={values.priceOnRequest}
                     onChange={(e) => update({ price: e.target.value.replace(/[^\d,]/g, "") })}
-                    placeholder={values.priceOnRequest ? "On request" : "329,000"}
+                    placeholder={values.priceOnRequest ? "On request" : "45,000"}
                     className={`${inputClass} pl-7`}
                     {...field("price")}
                   />

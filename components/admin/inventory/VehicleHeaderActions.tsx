@@ -21,10 +21,12 @@ const PostGenerator = dynamic(() => import("@/components/admin/social/PostGenera
 
 export default function VehicleHeaderActions({
   vehicle,
+  usdPerCad,
   title,
   aiEnabled,
 }: {
   vehicle: SocialVehicle;
+  usdPerCad?: number;
   title: string;
   aiEnabled: boolean;
 }) {
@@ -81,7 +83,7 @@ export default function VehicleHeaderActions({
         trigger={<MoreIcon className="h-5 w-5" />}
         triggerClassName={buttonClass("ghost", "icon")}
       />
-      {post && <PostGenerator vehicle={vehicle} postType={post} aiEnabled={aiEnabled} onClose={close} />}
+      {post && <PostGenerator vehicle={vehicle} postType={post} aiEnabled={aiEnabled} usdPerCad={usdPerCad} onClose={close} />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatPriceUsd } from "@/lib/format";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionary";
 
 const STORAGE_KEY = "edgeline-inquirer";
@@ -36,11 +36,14 @@ export default function VehicleRequestDialog({
   kind,
   vehicle,
   locale,
+  usdPerCad,
   triggerClassName = "",
 }: {
   kind: Kind;
   vehicle: RequestVehicle;
   locale: Locale;
+  /** Shows an approximate US price beside the Canadian one. */
+  usdPerCad?: number;
   /** Extra classes for the trigger button (width, visibility). */
   triggerClassName?: string;
 }) {
@@ -203,6 +206,9 @@ export default function VehicleRequestDialog({
                   </p>
                   <p className="mt-1 font-serif text-lg tabular-nums text-edgeline-red">
                     {vehicle.price > 0 ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
+                    {vehicle.price > 0 && usdPerCad ? (
+                      <span className="ml-2 font-sans text-sm text-ink-muted">≈ {formatPriceUsd(vehicle.price, usdPerCad)}</span>
+                    ) : null}
                   </p>
                 </div>
 

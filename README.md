@@ -86,6 +86,12 @@ Every public form (Sell Your Car, Dealer Services, vehicle inquiry and report, S
 - New inquiries email the business inbox (`EDGELINE_TEAM_EMAIL`, else the contact address) and send the customer a confirmation. Customer emails make no promises about reply times.
 - The business figures on the home and About pages (vehicles sold, volume) live in `BUSINESS_STATS` in `lib/site.ts`; the turnaround text is in `lib/i18n/dictionary.ts`.
 
+### Prices and mileage (Canadian in, both shown)
+
+Vehicles are entered and stored in Canadian terms: **price in Canadian dollars, mileage in kilometres** (the Add/Edit form says so and previews the conversions). The public site shows both sides of the border: the Canadian figure first, then an approximate US equivalent: "$45,000 CAD" with "≈ US$32,900", and "85,000 km (52,820 mi)". Structured data uses CAD and kilometres. US dollars are rounded to the nearest $100; miles to the nearest 10.
+
+The US figure uses the Bank of Canada's daily rate (`lib/fx.ts`, cached six hours). If that can't be reached, it falls back to a fixed rate (`FALLBACK_USD_PER_CAD` in `lib/fx-rate.ts`, 0.72) and logs a warning; set `USD_PER_CAD` (e.g. `0.73`) to pin a rate instead. Admin screens, emails and inquiry records stay in CAD and km. The `supabase/seed.sql` sample rows are read as CAD and km too.
+
 ### Instagram post generator (Edit Vehicle)
 
 **Generate For Sale Post** / **Generate Sold Post** open a studio that builds a 4:5 (1080×1350) or 1:1 (1080×1080) carousel from the listing photos: branded cover, photo slides, optional specs and contact slides (up to 20 slides; at least 5 when the listing has 5+ photos). You can include/exclude and reorder photos, pick the cover, switch fill/fit, zoom and drag to reposition, and edit every text. Downloads: a ZIP (`<slug>-<type>/01-cover.jpg … caption.txt`), all slides, the current slide, or the device share sheet. On phones and tablets, **Save all** and **This slide** open the share sheet instead (choose *Save Images* to put them in Photos), because mobile browsers save downloads to Files and iOS blocks more than one download per tap; phones that can't share files get a single ZIP. The caption is written from listing data; **Refine with AI** optionally polishes it and is rejected if it adds figures not on the listing. Generating a post never changes the listing's status.

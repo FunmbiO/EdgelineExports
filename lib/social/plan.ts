@@ -1,5 +1,5 @@
 import type { Vehicle } from "@/types/vehicle";
-import { formatMileage, formatPrice } from "@/lib/format";
+import { formatMileageBoth, formatPrice } from "@/lib/format";
 import { slugify } from "@/lib/slug-utils";
 import { CONTACT, SITE_DISPLAY_DOMAIN } from "@/lib/site";
 import { hasPublicPrice } from "@/lib/vehicle-specs";
@@ -36,7 +36,7 @@ export function buildSpecRows(vehicle: PlanVehicle): SpecRow[] {
     ["Transmission", s.transmission],
     ["Drivetrain", s.drivetrain],
     ["0–60 mph", s["0-60"]],
-    ["Mileage", vehicle.mileage > 0 ? formatMileage(vehicle.mileage) : null],
+    ["Mileage", vehicle.mileage > 0 ? formatMileageBoth(vehicle.mileage) : null],
     ["Exterior", vehicle.color],
   ];
   return rows

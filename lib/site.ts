@@ -53,7 +53,7 @@ export const SOCIAL_PROFILES = [
   { name: "Facebook", url: SOCIAL.facebook },
 ].filter((profile): profile is { name: string; url: string } => Boolean(profile.url));
 
-export const PRICE_CURRENCY = "USD";
+export const PRICE_CURRENCY = "CAD";
 
 export function absoluteUrl(path = "/"): string {
   if (/^https?:\/\//i.test(path)) return path;

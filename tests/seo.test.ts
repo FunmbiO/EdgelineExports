@@ -86,7 +86,7 @@ test("Car JSON-LD includes required vehicle fields and an in-stock offer", () =>
   assert.equal(data.brand.name, "Porsche");
   assert.equal(data.vehicleModelDate, "2023");
   assert.equal(data.vehicleConfiguration, "GT3 RS");
-  assert.equal(data.mileageFromOdometer.unitCode, "SMI");
+  assert.equal(data.mileageFromOdometer.unitCode, "KMT");
   assert.equal(data.offers.price, 329000);
   assert.equal(data.offers.availability, "https://schema.org/InStock");
   assert.equal(data.vehicleEngine.enginePower.value, 518);

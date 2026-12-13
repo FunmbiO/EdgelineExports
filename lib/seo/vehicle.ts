@@ -42,7 +42,7 @@ export function buildVehicleMetaDescription(vehicle: Vehicle): string {
   const location = vehicle.specs.location ? ` Located in ${vehicle.specs.location}.` : "";
   const availability = vehicle.status === "reserved" ? " Currently reserved." : "";
   return truncateDescription(
-    `Explore this ${title} for sale at Edgeline Exports${factText}.${price}${availability}${location} Photos, specifications and delivery across Canada & the US.`,
+    `Explore this ${title} for sale at Edgeline Exports${factText}.${price}${availability}${location} Photos and specifications for buyers across Canada & the US.`,
   );
 }
 
@@ -139,7 +139,7 @@ export function buildVehicleJsonLd(vehicle: Vehicle): JsonLd {
     mileageFromOdometer: {
       "@type": "QuantitativeValue",
       value: vehicle.mileage,
-      unitCode: "SMI",
+      unitCode: "KMT", // kilometres
     },
     color: vehicle.color ?? undefined,
     vehicleInteriorColor: specs.interiorColor,

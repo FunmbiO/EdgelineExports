@@ -1,5 +1,5 @@
 import type { Vehicle } from "@/types/vehicle";
-import { formatMileage, formatPrice } from "@/lib/format";
+import { formatMileageBoth, formatPrice, formatPriceBoth } from "@/lib/format";
 import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
 import { INSTAGRAM_CAPTION_LIMIT, type PostType } from "@/lib/social/types";
 
@@ -12,6 +12,8 @@ export interface CaptionOptions {
   showPrice: boolean;
   website: string;
   phone?: string;
+  /** When set, the price line also gives an approximate US figure. */
+  usdPerCad?: number;
 }
 
 const MAX_HASHTAGS = 10;
@@ -82,7 +84,7 @@ export function captionSpecLines(vehicle: CaptionVehicle): string[] {
     ["Transmission", s.transmission],
     ["Drivetrain", s.drivetrain],
     ["0–60 mph", s["0-60"]],
-    ["Mileage", vehicle.mileage > 0 ? formatMileage(vehicle.mileage) : undefined],
+    ["Mileage", vehicle.mileage > 0 ? formatMileageBoth(vehicle.mileage) : undefined],
     ["Exterior", vehicle.color ?? undefined],
     ["Interior", s.interiorColor],
   ];
@@ -100,7 +102,7 @@ export function buildCaption(vehicle: CaptionVehicle, postType: PostType, option
   const contact = [options.website, options.phone].filter(Boolean).join(" · ");
 
   if (postType === "sold") {
-    const summary = [vehicle.specs.engine, vehicle.specs.horsepower, vehicle.mileage > 0 ? formatMileage(vehicle.mileage) : null]
+    const summary = [vehicle.specs.engine, vehicle.specs.horsepower, vehicle.mileage > 0 ? formatMileageBoth(vehicle.mileage) : null]
       .filter(Boolean)
       .join(" · ");
     return limit(
@@ -122,7 +124,7 @@ export function buildCaption(vehicle: CaptionVehicle, postType: PostType, option
   }
 
   const specLines = captionSpecLines(vehicle);
-  const price = options.showPrice && hasPublicPrice(vehicle) ? `Price: ${formatPrice(vehicle.price)}` : null;
+  const price = options.showPrice && hasPublicPrice(vehicle) ? `Price: ${options.usdPerCad ? formatPriceBoth(vehicle.price, options.usdPerCad) : formatPrice(vehicle.price)}` : null;
 
   return limit(
     [
@@ -132,7 +134,7 @@ export function buildCaption(vehicle: CaptionVehicle, postType: PostType, option
       ...(specLines.length > 0 ? ["", ...specLines] : []),
       ...(price ? ["", price] : []),
       "",
-      "Available through Edgeline Exports, with delivery across Canada and the US.",
+      "Available through Edgeline Exports, serving buyers across Canada and the US.",
       "Contact us for further information and availability.",
       contact,
       "",

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Vehicle } from "@/types/vehicle";
 import VehicleMedia from "@/components/inventory/VehicleMedia";
-import { formatPrice, formatMileage } from "@/lib/format";
+import { formatPrice, formatMileageBoth, formatPriceUsd } from "@/lib/format";
+import { getUsdPerCad } from "@/lib/fx";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
@@ -24,11 +25,11 @@ export default async function PickOfTheWeek({
   /** Photo spans the full page width instead of the content column. */
   bleed?: boolean;
 }) {
-  const locale = await getLocale();
+  const [locale, usdPerCad] = await Promise.all([getLocale(), getUsdPerCad()]);
   const t = getDictionary(locale);
   const href = `/inventory/${vehicle.slug}`;
   const facts = [
-    formatMileage(vehicle.mileage),
+    formatMileageBoth(vehicle.mileage),
     vehicle.color,
     vehicle.specs.engine,
     vehicle.specs.transmission,
@@ -63,9 +64,14 @@ export default async function PickOfTheWeek({
             <p>{facts.join(" · ")}</p>
             {vehicle.description && <p className="mt-1 line-clamp-2">{vehicle.description}</p>}
           </div>
-          <p className="whitespace-nowrap font-serif text-[clamp(1.5rem,2.6vw,2.1rem)] font-normal leading-none tabular-nums text-edgeline-red">
-            {hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
-          </p>
+          <div>
+            <p className="whitespace-nowrap font-serif text-[clamp(1.5rem,2.6vw,2.1rem)] font-normal leading-none tabular-nums text-edgeline-red">
+              {hasPublicPrice(vehicle) ? formatPrice(vehicle.price) : t.inventory.priceOnRequest}
+            </p>
+            {hasPublicPrice(vehicle) && (
+              <p className="mt-1.5 text-xs tabular-nums text-ink-muted">≈ {formatPriceUsd(vehicle.price, usdPerCad)}</p>
+            )}
+          </div>
           <Link href={href} className="tlink justify-self-end md:justify-self-auto">
             {t.home.discover} →
           </Link>

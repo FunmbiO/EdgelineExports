@@ -94,11 +94,13 @@ export default function PostGenerator({
   vehicle,
   postType: initialPostType,
   aiEnabled,
+  usdPerCad,
   onClose,
 }: {
   vehicle: SocialVehicle;
   postType: PostType;
   aiEnabled: boolean;
+  usdPerCad?: number;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -113,8 +115,8 @@ export default function PostGenerator({
   const [adjusting, setAdjusting] = useState(false);
 
   const captionOptions = useCallback(
-    (showPrice: boolean) => ({ showPrice, website: SITE_DISPLAY_DOMAIN, phone: CONTACT.phones[0] }),
-    [],
+    (showPrice: boolean) => ({ showPrice, website: SITE_DISPLAY_DOMAIN, phone: CONTACT.phones[0], usdPerCad }),
+    [usdPerCad],
   );
   const [caption, setCaption] = useState(() => buildCaption(vehicle, initialPostType, captionOptions(content.showPrice)));
   const [captionBeforeAi, setCaptionBeforeAi] = useState<string | null>(null);

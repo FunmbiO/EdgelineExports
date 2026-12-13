@@ -7,7 +7,8 @@ import { AiError } from "@/lib/ai/errors";
 import { CAPTION_JSON_SCHEMA, CAPTION_SYSTEM, validateAiCaption } from "@/lib/ai/caption";
 import { budgetReachedMessage, checkMonthlyBudget, isWithinAiLimit, logAiRequest } from "@/lib/ai/usage";
 import { mapVehicleRow, type VehicleRow } from "@/lib/vehicles";
-import { formatMileage, formatPrice } from "@/lib/format";
+import { formatMileageBoth, formatPriceBoth } from "@/lib/format";
+import { getUsdPerCad } from "@/lib/fx";
 import { getVehicleTitle, hasPublicPrice } from "@/lib/vehicle-specs";
 import { INSTAGRAM_CAPTION_LIMIT } from "@/lib/social/types";
 
@@ -57,12 +58,13 @@ export async function POST(request: NextRequest) {
       throw new AiError("budget_reached", budgetReachedMessage(budget));
     }
 
+    const usdPerCad = await getUsdPerCad();
     const facts = [
       `Vehicle: ${getVehicleTitle(vehicle)}`,
       `Post type: ${postType === "sold" ? "SOLD" : "FOR SALE"}`,
-      vehicle.mileage > 0 ? `Mileage: ${formatMileage(vehicle.mileage)}` : null,
+      vehicle.mileage > 0 ? `Mileage: ${formatMileageBoth(vehicle.mileage)}` : null,
       vehicle.color ? `Exterior colour: ${vehicle.color}` : null,
-      showPrice && hasPublicPrice(vehicle) && postType !== "sold" ? `Price: ${formatPrice(vehicle.price)}` : null,
+      showPrice && hasPublicPrice(vehicle) && postType !== "sold" ? `Price: ${formatPriceBoth(vehicle.price, usdPerCad)}` : null,
       ...Object.entries(vehicle.specs)
         .filter(([key, value]) => value && !["condition", "location"].includes(key))
         .map(([key, value]) => `${key}: ${value}`),
