@@ -12,6 +12,7 @@ import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { itemListJsonLd } from "@/lib/seo/json-ld";
+import { inventoryCanonicalPath, inventoryPath } from "@/lib/seo/inventory";
 import { vehiclePath } from "@/lib/seo/vehicle";
 import { getVehicleTitle } from "@/lib/vehicle-specs";
 
@@ -28,14 +29,6 @@ function parseFilter(value: string | undefined): InventoryFilter {
 function parsePage(value: string | undefined): number {
   const page = Number(value);
   return Number.isInteger(page) && page > 0 ? page : 1;
-}
-
-function inventoryPath(filter: InventoryFilter, page: number): string {
-  const params = new URLSearchParams();
-  if (filter !== "all") params.set("filter", filter);
-  if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return query ? `/inventory?${query}` : "/inventory";
 }
 
 export async function generateMetadata({
@@ -67,10 +60,8 @@ export async function generateMetadata({
   return buildPageMetadata({
     title,
     description: `Vehicles currently available from Edgeline Exports${brandText}. Inventory changes often as we buy and move vehicles across Canada and the US.`,
-    path: inventoryPath(filter, page),
-    // Filtered views are subsets of the main listing; keep them crawlable
-    // for link discovery but out of the index.
-    noIndex: filter !== "all",
+    // Filtered views are subsets of the main listing, so they point at it.
+    path: inventoryCanonicalPath(filter, page),
   });
 }
 

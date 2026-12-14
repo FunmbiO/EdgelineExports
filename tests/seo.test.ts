@@ -4,6 +4,7 @@ import { buildVehicleSlugBase, identityChanged, slugify } from "@/lib/slug-utils
 import { buildSitemapXml, escapeXml } from "@/lib/seo/sitemap";
 import { serializeJsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { truncateDescription } from "@/lib/seo/metadata";
+import { inventoryCanonicalPath, inventoryPath } from "@/lib/seo/inventory";
 import {
   buildVehicleJsonLd,
   buildVehicleMetaDescription,
@@ -98,6 +99,17 @@ test("price-on-request listings have no offer; sold listings are SoldOut", () =>
   assert.equal(onRequest.offers, undefined);
   const sold = buildVehicleJsonLd(vehicle({ status: "sold" })) as Record<string, any>;
   assert.equal(sold.offers.availability, "https://schema.org/SoldOut");
+});
+
+test("inventory filter views canonicalise to the main listing; full-listing pages keep their own", () => {
+  assert.equal(inventoryCanonicalPath("all", 1), "/inventory");
+  assert.equal(inventoryCanonicalPath("sold", 1), "/inventory");
+  assert.equal(inventoryCanonicalPath("available", 1), "/inventory");
+  assert.equal(inventoryCanonicalPath("sold", 2), "/inventory");
+  assert.equal(inventoryCanonicalPath("all", 2), "/inventory?page=2");
+  // Links and redirects still use the real address of each view.
+  assert.equal(inventoryPath("sold", 1), "/inventory?filter=sold");
+  assert.equal(inventoryPath("sold", 2), "/inventory?filter=sold&page=2");
 });
 
 test("an unrecorded mileage (0) is left out of the JSON-LD instead of claiming zero kilometres", () => {
