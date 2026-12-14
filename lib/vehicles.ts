@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isRangeNotSatisfiable } from "@/lib/postgrest";
 import type {
   InventoryFilter,
   Vehicle,
@@ -80,6 +81,8 @@ const fetchVehiclesPage = unstable_cache(
       .order("created_at", { ascending: false })
       .range(from, to);
 
+    // A page past the last one is not a failure: no rows, so the page 404s.
+    if (isRangeNotSatisfiable(error)) return { rows: [] as VehicleRow[], count: 0 };
     if (error) throw error;
     return { rows: (data ?? []) as VehicleRow[], count: count ?? 0 };
   },
