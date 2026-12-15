@@ -4,6 +4,8 @@ Website and admin for Edgeline Exports, an automotive acquisition, wholesale and
 
 Public site: inventory with per-vehicle pages, sourcing / sell / contact forms, EN/FR and light/dark themes. Admin dashboard: inventory CMS with an AI listing assistant, an Instagram carousel generator, leads, testimonials and an email composer.
 
+Taking over the site? Start with [`HANDOVER.md`](./HANDOVER.md): who owns which account, what it costs, day-to-day use, recovery, and the open checklist.
+
 ## Getting started
 
 ```bash
