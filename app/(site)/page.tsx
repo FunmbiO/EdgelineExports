@@ -16,9 +16,10 @@ import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { websiteJsonLd } from "@/lib/seo/json-ld";
+import { HOME_TITLE } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Automotive Wholesale & Vehicle Acquisition | Edgeline Exports",
+  title: HOME_TITLE,
   absoluteTitle: true,
   description:
     "Edgeline Exports buys vehicles of all makes and models from private owners and dealerships across Canada. Sell your car, get a dealer wholesale appraisal, or source a vehicle.",

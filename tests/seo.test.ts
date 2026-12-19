@@ -5,6 +5,7 @@ import { buildSitemapXml, escapeXml } from "@/lib/seo/sitemap";
 import { serializeJsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { truncateDescription } from "@/lib/seo/metadata";
 import { inventoryCanonicalPath, inventoryPath } from "@/lib/seo/inventory";
+import { HOME_TITLE } from "@/lib/site";
 import {
   buildVehicleJsonLd,
   buildVehicleMetaDescription,
@@ -99,6 +100,11 @@ test("price-on-request listings have no offer; sold listings are SoldOut", () =>
   assert.equal(onRequest.offers, undefined);
   const sold = buildVehicleJsonLd(vehicle({ status: "sold" })) as Record<string, any>;
   assert.equal(sold.offers.availability, "https://schema.org/SoldOut");
+});
+
+test("the home page title leads with the business name", () => {
+  assert.ok(HOME_TITLE.startsWith("Edgeline Exports | "), HOME_TITLE);
+  assert.ok(HOME_TITLE.length <= 70, `title should stay short enough for a results page: ${HOME_TITLE.length}`);
 });
 
 test("inventory filter views canonicalise to the main listing; full-listing pages keep their own", () => {

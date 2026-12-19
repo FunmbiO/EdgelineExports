@@ -11,7 +11,7 @@ import { BRAND_INTRO_BOOT_SCRIPT } from "@/components/loading/BrandIntro";
 import NavigationProgress from "@/components/loading/NavigationProgress";
 import { getTheme } from "@/lib/theme/server";
 import { getLocale } from "@/lib/i18n/server";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
 // Public site serif: headings, vehicle names, prices and figures. Only the
 // two weights in use (light 300 for headlines, 400 for prices and names).
@@ -44,8 +44,6 @@ const rockSalt = Rock_Salt({
   preload: false,
 });
 
-const DEFAULT_TITLE = `Automotive Wholesale & Vehicle Acquisition | ${SITE_NAME}`;
-
 const verificationOther: Record<string, string> = {};
 if (process.env.BING_SITE_VERIFICATION) {
   verificationOther["msvalidate.01"] = process.env.BING_SITE_VERIFICATION;
@@ -54,7 +52,7 @@ if (process.env.BING_SITE_VERIFICATION) {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: DEFAULT_TITLE,
+    default: HOME_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,

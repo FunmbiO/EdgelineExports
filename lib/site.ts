@@ -23,6 +23,8 @@ export const SITE_NAME = "Edgeline Exports";
 // spaced spelling as the same business.
 export const SITE_ALTERNATE_NAMES = ["Edge Line Exports", "EdgelineExports"];
 export const SITE_TAGLINE = "Driven by Value";
+// Brand first, so a search for the business name reads the title as the business.
+export const HOME_TITLE = `${SITE_NAME} | Automotive Wholesale & Vehicle Acquisition`;
 export const SITE_DESCRIPTION =
   "Edgeline Exports specializes in automotive wholesale, vehicle acquisition and exports. We buy vehicles of all makes and models from private owners and dealerships across Canada and move them to wholesale and retail buyers throughout Canada and the United States.";
 
